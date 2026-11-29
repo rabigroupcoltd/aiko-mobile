@@ -42,7 +42,7 @@ export function WelcomeScreen({ navigation }: Props) {
 
       if (!result.ok) {
         if (result.reason !== 'cancelled') {
-          Alert.alert('Google sign-in', describeFailure(result.reason));
+          Alert.alert('Google sign-in', describeFailure(result.reason, result.message));
         }
         return;
       }

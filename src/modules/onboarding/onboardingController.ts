@@ -4,6 +4,7 @@ import AxiosWithToken from '@/constants/api_management/MyHttpHelperWithToken';
 import useApiManager from '@/constants/mainController';
 import type { ApiResponse, QueryOptions } from '@/modules/shared/apiTypes';
 import { useAuthStore } from '@/store/authStore';
+import { formFile } from '@/utils/formFile';
 import { parseApiError } from '@/utils/parseApiError';
 import type { AccountType } from '@/modules/shared/apiTypes';
 import type { OnboardingState, UpdateOnboardingPayload } from './onboardingTypes';
@@ -68,7 +69,7 @@ export const UploadOnboardingPhotoManager = () => {
     endpoint: '/onboarding/photo',
     getBody: (photo) => {
       const form = new FormData();
-      form.append('photo', photo as unknown as Blob);
+      form.append('photo', formFile(photo));
       return form;
     },
     contentType: null,

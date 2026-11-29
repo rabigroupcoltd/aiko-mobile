@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <!-- viewport-fit=cover lets the app read the iPhone notch/home-bar insets;
+         maximum-scale=1 stops iOS zooming in whenever a text field is focused. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+    />
+    <title>Aiko — Send anything, we deliver fast</title>
+    <meta
+      name="description"
+      content="Book a bike or keke delivery across Minna in a tap. No download needed."
+    />
+    <meta name="theme-color" content="#0D8A41" />
+
+    <!-- Installable web app: Android/Chrome read the manifest, iPhone reads the apple-* tags. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Aiko" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        overflow: hidden;
+        /* No rubber-band bounce or pull-to-refresh around the app. */
+        overscroll-behavior: none;
+        -webkit-tap-highlight-color: transparent;
+        background-color: #ffffff;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>You need to enable JavaScript to use Aiko.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

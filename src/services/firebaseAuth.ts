@@ -15,7 +15,7 @@ const log = createLogger('firebaseAuth');
 
 let auth: Auth | null = null;
 
-function getAuthInstance(): Auth {
+export function getAuthInstance(): Auth {
   if (auth) return auth;
 
   const app = getApps().length > 0 ? getApp() : initializeApp(FIREBASE_CONFIG);

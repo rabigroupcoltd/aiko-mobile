@@ -1,0 +1,19 @@
+{
+  "name": "Aiko — Deliveries in Minna",
+  "short_name": "Aiko",
+  "description": "Book a bike or keke delivery across Minna in a tap.",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0D8A41",
+  "theme_color": "#0D8A41",
+  "lang": "en",
+  "categories": ["shopping", "travel", "lifestyle"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

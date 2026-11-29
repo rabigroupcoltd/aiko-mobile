@@ -1,4 +1,8 @@
-export const HAS_PLACES_KEY = Boolean(process.env.EXPO_PUBLIC_GOOGLE_PLACES_API_KEY);
+import { Platform } from 'react-native';
+
+// The web app searches places through the backend, which holds the key.
+export const HAS_PLACES_KEY =
+  Platform.OS === 'web' || Boolean(process.env.EXPO_PUBLIC_GOOGLE_PLACES_API_KEY);
 
 export const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://10.0.2.2:3000/api';

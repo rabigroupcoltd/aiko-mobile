@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient, UseMutationResult } from '@tanstack/react-query';
 import type { AxiosInstance, AxiosResponse } from 'axios';
+import { Platform } from 'react-native';
 
 import { UPLOAD_TIMEOUT_MS } from '@/config/env';
 import type { ApiResponse } from '@/modules/shared/apiTypes';
@@ -66,7 +67,8 @@ const useApiManager = <TData = unknown, TError = Error, TVariables = unknown>({
     const isMultipart = contentType === null || body instanceof FormData;
     const config = isMultipart
       ? {
-          headers: { 'Content-Type': 'multipart/form-data' },
+          // A browser must set this itself so it can add the boundary.
+          headers: Platform.OS === 'web' ? {} : { 'Content-Type': 'multipart/form-data' },
           transformRequest: (data: unknown) => data,
           timeout: UPLOAD_TIMEOUT_MS,
         }

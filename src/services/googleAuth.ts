@@ -123,7 +123,10 @@ export async function signOutOfGoogle(): Promise<void> {
   }
 }
 
-export function describeFailure(reason: Exclude<GoogleSignInResult, { ok: true }>['reason']): string {
+export function describeFailure(
+  reason: Exclude<GoogleSignInResult, { ok: true }>['reason'],
+  _message?: string,
+): string {
   switch (reason) {
     case 'cancelled':
       return 'Sign-in was cancelled.';
