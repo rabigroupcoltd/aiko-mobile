@@ -8,6 +8,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { CHALLENGE_LABELS } from '@/liveness/prompts';
 import type { ChallengeKind } from '@/liveness/types';
 import { colors, radius, spacing, typography } from '@/theme';
 
@@ -54,7 +55,7 @@ function Segment({ label, fill, active, done, failed }: {
 }
 
 export function LivenessProgress({ stepIndex, progress, failed, challenge }: LivenessProgressProps) {
-  const steps = ['Face', challenge === 'BLINK' ? 'Blink' : 'Nod', 'Photo'];
+  const steps = ['Face', CHALLENGE_LABELS[challenge], 'Photo'];
   return (
     <View style={styles.container}>
       <View style={styles.track}>

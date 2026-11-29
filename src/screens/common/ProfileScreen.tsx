@@ -49,7 +49,7 @@ export function ProfileScreen() {
         />
         <Text style={styles.name}>{fullName}</Text>
         <View style={styles.chips}>
-          <Chip label={isRider ? 'Rider' : 'Passenger'} tone="brand" />
+          <Chip label={isRider ? 'Rider' : 'Customer'} tone="brand" />
           {livenessPassed ? <Chip label="✓ Identity verified" tone="success" /> : null}
           {isRider ? (
             <Chip

@@ -15,6 +15,7 @@ export const ROUTES = {
   DOCUMENTS_REVIEW: 'DocumentsReview',
 
   PASSENGER_HOME: 'PassengerHome',
+  MAP_PICKER: 'MapPicker',
 
   ORDER_REVIEW: 'OrderReview',
   MATCHING: 'Matching',

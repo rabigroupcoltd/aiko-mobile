@@ -11,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { CHALLENGE_LABELS } from '@/liveness/prompts';
 import type { ChallengeKind, LivenessPhase } from '@/liveness/types';
 import { colors } from '@/theme';
 
@@ -90,7 +91,9 @@ export function SelfieFrame({ phase, challenge, faceFound }: SelfieFrameProps) {
   const hintStyle = useAnimatedStyle(() =>
     challenge === 'BLINK'
       ? { transform: [{ scaleY: 1 - hint.value * 0.85 }] }
-      : { transform: [{ translateY: hint.value * 14 }, { rotateX: `${hint.value * 25}deg` }] },
+      : challenge === 'TURN'
+        ? { transform: [{ translateX: hint.value * 14 }, { rotateY: `${hint.value * 35}deg` }] }
+        : { transform: [{ translateY: hint.value * 14 }, { rotateX: `${hint.value * 25}deg` }] },
   );
 
   return (
@@ -106,7 +109,7 @@ export function SelfieFrame({ phase, challenge, faceFound }: SelfieFrameProps) {
             <Animated.View style={hintStyle}>
               <Text style={styles.hintGlyph}>{challenge === 'BLINK' ? '👁️' : '🙂'}</Text>
             </Animated.View>
-            <Text style={styles.hintLabel}>{challenge === 'BLINK' ? 'Blink' : 'Nod'}</Text>
+            <Text style={styles.hintLabel}>{CHALLENGE_LABELS[challenge]}</Text>
           </View>
         </View>
       ) : null}

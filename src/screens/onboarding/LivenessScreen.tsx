@@ -13,8 +13,10 @@ import { useAppStore } from '@/store/appStore';
 type Props = NativeStackScreenProps<OnboardingStackParamList, typeof ROUTES.LIVENESS>;
 
 /**
- * The onboarding selfie: a blink or nod proves a real person is there, and the
- * photo taken right after becomes the profile photo.
+ * The rider onboarding selfie: one random gesture (blink, nod or turn) proves
+ * a real person is there, and the photo taken right after becomes the profile
+ * photo. Required for riders; customers get the skippable version
+ * (ProfilePhotoScreen with `optional`).
  */
 export function LivenessScreen({ navigation }: Props) {
   const { updateOnboarding } = UpdateOnboardingManager();
@@ -38,7 +40,7 @@ export function LivenessScreen({ navigation }: Props) {
       confirmLabel="Use this photo"
       onConfirm={save}
       onBack={() =>
-        navigation.canGoBack() ? navigation.goBack() : navigation.navigate(ROUTES.PROFILE_FORM)
+        navigation.canGoBack() ? navigation.goBack() : navigation.navigate(ROUTES.USER_TYPE)
       }
     />
   );

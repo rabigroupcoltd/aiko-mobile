@@ -18,6 +18,8 @@ export type OnboardingStackParamList = {
 
 export type PassengerStackParamList = {
   [ROUTES.PASSENGER_HOME]: undefined;
+  /** Drag the map under a pin to set the pickup or drop-off. */
+  [ROUTES.MAP_PICKER]: { target: 'pickup' | 'dropoff' };
   [ROUTES.ORDER_REVIEW]: undefined;
   [ROUTES.MATCHING]: { pickup: Place; dropoff: Place; vehicleType: VehicleType };
   [ROUTES.RIDER_FOUND]: { orderId: string };
@@ -53,7 +55,8 @@ export type DrawerParamList = {
 export type RootStackParamList = {
   Main: undefined;
   [ROUTES.CAMERA_CAPTURE]: { target: CaptureTarget };
-  [ROUTES.PROFILE_PHOTO]: undefined;
+  /** `optional`: offered to a new customer right after onboarding, with a Skip button. */
+  [ROUTES.PROFILE_PHOTO]: { optional?: boolean } | undefined;
 };
 
 declare global {

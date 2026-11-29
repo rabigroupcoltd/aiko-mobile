@@ -1,5 +1,6 @@
 import { LIVENESS } from './constants';
 import { angleDelta, clamp01 } from './signals';
+import { CHALLENGES } from './types';
 import type {
   ChallengeKind,
   EyeWindow,
@@ -18,8 +19,10 @@ export interface TickSignals {
 
 const NO_EYES: EyeWindow = { min: null, max: null };
 
+/** One gesture per attempt, chosen at random from blink, nod and turn. */
 export function pickChallenge(random: () => number = Math.random): ChallengeKind {
-  return random() < 0.5 ? 'BLINK' : 'NOD';
+  const index = Math.min(CHALLENGES.length - 1, Math.floor(random() * CHALLENGES.length));
+  return CHALLENGES[index];
 }
 
 const CHALLENGE_RESET: Partial<LivenessState> = {
@@ -30,6 +33,7 @@ const CHALLENGE_RESET: Partial<LivenessState> = {
   pitchBaseline: null,
   yawBaseline: null,
   peakPitchDelta: 0,
+  peakYawDelta: 0,
   settledSince: null,
 };
 
@@ -57,6 +61,7 @@ export function initialState(now: number, attempt = 1, challenge: ChallengeKind 
     pitchBaseline: null,
     yawBaseline: null,
     peakPitchDelta: 0,
+    peakYawDelta: 0,
     settledSince: null,
     progress: 0,
   };
@@ -193,9 +198,14 @@ function stepChallenge(
   eyes: EyeWindow,
 ): LivenessState {
   if (elapsed > LIVENESS.TIMEOUT_CHALLENGE_MS) return fail(state, now, 'TIMEOUT_CHALLENGE');
-  return state.challenge === 'BLINK'
-    ? stepBlink(state, now, signals, eyes)
-    : stepNod(state, now, signals);
+  switch (state.challenge) {
+    case 'BLINK':
+      return stepBlink(state, now, signals, eyes);
+    case 'TURN':
+      return stepTurn(state, now, signals);
+    default:
+      return stepNod(state, now, signals);
+  }
 }
 
 function stepBlink(state: LivenessState, now: number, signals: TickSignals, eyes: EyeWindow): LivenessState {
@@ -260,6 +270,33 @@ function stepNod(state: LivenessState, now: number, signals: TickSignals): Liven
     ...state,
     peakPitchDelta,
     progress: clamp01(0.6 + (1 - pitchDiff / Math.max(peakPitchDelta, 1)) * 0.4),
+  };
+}
+
+function stepTurn(state: LivenessState, now: number, signals: TickSignals): LivenessState {
+  const yawDiff = Math.abs(angleDelta(signals.yaw, state.yawBaseline ?? signals.yaw));
+  const pitchDiff = Math.abs(angleDelta(signals.pitch, state.pitchBaseline ?? signals.pitch));
+  const peakYawDelta = Math.max(state.peakYawDelta, yawDiff);
+
+  if (state.stage === 'READY') {
+    // Left or right: either proves the same, and mirrored cameras flip the sign.
+    if (yawDiff >= LIVENESS.TURN_DELTA_DEG && pitchDiff <= LIVENESS.TURN_MAX_PITCH_DEG) {
+      return { ...state, stage: 'ACTING', stageSince: now, peakYawDelta, progress: 0.6 };
+    }
+    return {
+      ...state,
+      peakYawDelta,
+      progress: clamp01(yawDiff / LIVENESS.TURN_DELTA_DEG) * 0.5,
+    };
+  }
+
+  const returnedWithin = Math.max(LIVENESS.TURN_RETURN_DEG, peakYawDelta * LIVENESS.TURN_RETURN_SHARE);
+  if (yawDiff <= returnedWithin) return toSettle({ ...state, peakYawDelta }, now);
+
+  return {
+    ...state,
+    peakYawDelta,
+    progress: clamp01(0.6 + (1 - yawDiff / Math.max(peakYawDelta, 1)) * 0.4),
   };
 }
 

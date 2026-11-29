@@ -97,10 +97,23 @@ function nod(d: Driver, depth = LIVENESS.NOD_DELTA_DEG + 5) {
   d.tick(2, { pitch: 0 });
 }
 
+function turn(d: Driver, angle = LIVENESS.TURN_DELTA_DEG + 8) {
+  d.tick(3, { yaw: angle });
+  d.tick(2, { yaw: 0 });
+}
+
 describe('pickChallenge', () => {
-  it('picks blink or nod from the random source', () => {
-    expect(pickChallenge(() => 0.1)).toBe('BLINK');
-    expect(pickChallenge(() => 0.9)).toBe('NOD');
+  it('picks one of blink, nod or turn from the random source', () => {
+    expect(pickChallenge(() => 0)).toBe('BLINK');
+    expect(pickChallenge(() => 0.2)).toBe('BLINK');
+    expect(pickChallenge(() => 0.5)).toBe('NOD');
+    expect(pickChallenge(() => 0.9)).toBe('TURN');
+    expect(pickChallenge(() => 0.999999)).toBe('TURN');
+  });
+
+  it('can land on every gesture', () => {
+    const seen = new Set(Array.from({ length: 30 }, (_, i) => pickChallenge(() => i / 30)));
+    expect([...seen].sort()).toEqual(['BLINK', 'NOD', 'TURN']);
   });
 });
 
@@ -248,6 +261,55 @@ describe('nod challenge', () => {
     toChallenge(d);
     d.tick(3, { pitch: LIVENESS.NOD_DELTA_DEG + 5, yaw: LIVENESS.NOD_MAX_YAW_DEG + 10 });
     expect(d.state.stage).toBe('READY');
+  });
+});
+
+describe('turn challenge', () => {
+  it('passes on a turn and return, then takes the photo', () => {
+    const d = new Driver('TURN');
+    toChallenge(d);
+    turn(d);
+    expect(d.state.phase).toBe('SETTLE');
+    d.tick(SETTLE_TICKS);
+    expect(d.state.phase).toBe('PASSED');
+  });
+
+  it('accepts a turn to either side', () => {
+    const d = new Driver('TURN');
+    toChallenge(d);
+    turn(d, -(LIVENESS.TURN_DELTA_DEG + 8));
+    expect(d.state.phase).toBe('SETTLE');
+  });
+
+  it('counts a partial return from a big turn', () => {
+    const d = new Driver('TURN');
+    toChallenge(d);
+    d.tick(3, { yaw: 40 });
+    d.tick(1, { yaw: 18 });
+    expect(d.state.phase).toBe('SETTLE');
+  });
+
+  it('ignores a turn that is too small', () => {
+    const d = new Driver('TURN');
+    toChallenge(d);
+    turn(d, LIVENESS.TURN_DELTA_DEG / 2);
+    expect(d.state.phase).toBe('CHALLENGE');
+    expect(d.state.stage).toBe('READY');
+  });
+
+  it('does not count a nod as a turn', () => {
+    const d = new Driver('TURN');
+    toChallenge(d);
+    d.tick(3, { yaw: LIVENESS.TURN_DELTA_DEG + 5, pitch: LIVENESS.TURN_MAX_PITCH_DEG + 10 });
+    expect(d.state.stage).toBe('READY');
+  });
+
+  it('does not pass while the head stays turned away', () => {
+    const d = new Driver('TURN');
+    toChallenge(d);
+    d.tick(10, { yaw: LIVENESS.TURN_DELTA_DEG + 8 });
+    expect(d.state.phase).toBe('CHALLENGE');
+    expect(d.state.stage).toBe('ACTING');
   });
 });
 

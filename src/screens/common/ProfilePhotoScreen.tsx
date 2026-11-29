@@ -21,15 +21,23 @@ type Props = NativeStackScreenProps<RootStackParamList, typeof ROUTES.PROFILE_PH
 const log = createLogger('profilePhoto');
 
 /**
- * Changing the profile photo runs the same live selfie check as sign-up, so
- * the new photo is always of the person holding the phone — not a picture of
- * someone else. Passing it re-stamps the account's liveness check.
+ * Setting or changing the profile photo always runs the live selfie check, so
+ * the photo is of the person holding the phone — not a picture of someone
+ * else. Passing it stamps the account's liveness check.
+ *
+ * With `optional`, this is the check offered to a new customer right after
+ * onboarding: they may skip it and come back here from their profile later.
  */
-export function ProfilePhotoScreen({ navigation }: Props) {
+export function ProfilePhotoScreen({ navigation, route }: Props) {
+  const optional = Boolean(route.params?.optional);
   const { uploadPhoto } = UploadOnboardingPhotoManager();
   const { updateOnboarding } = UpdateOnboardingManager();
   const setAsset = useAppStore((s) => s.setAsset);
   const setUser = useAuthStore((s) => s.setUser);
+
+  const close = useCallback(() => {
+    if (navigation.canGoBack()) navigation.goBack();
+  }, [navigation]);
 
   const save = useCallback(
     async (uri: string) => {
@@ -46,18 +54,19 @@ export function ProfilePhotoScreen({ navigation }: Props) {
       }
 
       await setAsset('profile', { uri, width: 0, height: 0 }).catch(() => undefined);
-      showToast.success('Profile photo updated');
-      navigation.goBack();
+      showToast.success(optional ? "You're verified — thanks!" : 'Profile photo updated');
+      close();
     },
-    [navigation, setAsset, setUser, updateOnboarding, uploadPhoto],
+    [close, optional, setAsset, setUser, updateOnboarding, uploadPhoto],
   );
 
   return (
     <SelfieCapture
-      title="New profile photo"
+      title={optional ? 'Verify it’s you' : 'New profile photo'}
       confirmLabel="Use this photo"
       onConfirm={save}
-      onBack={() => navigation.goBack()}
+      onBack={close}
+      onSkip={optional ? close : undefined}
     />
   );
 }

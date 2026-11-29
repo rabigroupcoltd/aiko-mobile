@@ -13,8 +13,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PressableScale, Shimmer } from '@/components/motion';
 import { EmptyState, Icon, TextField } from '@/components/ui';
 import { BOOKING_COPY } from '@/data/copy';
+import { useCurrentLocation } from '@/hooks/useCurrentLocation';
 import { useDefaultPlaces, usePlaceSearch } from '@/hooks/usePlaceSearch';
 import { CreateAddressManager } from '@/modules/addresses/addressesController';
+import { placeFromPin, reverseGeocode } from '@/modules/addresses/mapPlacesController';
 import { getPlaceDetails, type PlacePrediction } from '@/services/googlePlaces';
 import { makeStyles, screenGutter, spacing, useTheme } from '@/theme';
 import type { Place } from '@/types/models';
@@ -26,6 +28,8 @@ interface AddressSearchSheetProps {
   placeholder: string;
   onSelect: (place: Place) => void;
   onClose: () => void;
+  /** Adds "Choose on map"; the caller opens the map picker. */
+  onChooseOnMap?: () => void;
 }
 
 export function AddressSearchSheet({
@@ -34,6 +38,7 @@ export function AddressSearchSheet({
   placeholder,
   onSelect,
   onClose,
+  onChooseOnMap,
 }: AddressSearchSheetProps) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -61,6 +66,68 @@ export function AddressSearchSheet({
     setQuery('');
     onClose();
   };
+
+  const here = useCurrentLocation();
+  const [locating, setLocating] = useState(false);
+  const [locateError, setLocateError] = useState<string | null>(null);
+
+  const handleUseCurrentLocation = async () => {
+    if (locating) return;
+    setLocating(true);
+    setLocateError(null);
+    try {
+      const me = await here.locate();
+      if (!me) {
+        setLocateError('Allow location access, or choose the spot on the map.');
+        return;
+      }
+      const pin = await reverseGeocode(me.lat, me.lng);
+      handleSelectSaved(placeFromPin(pin));
+    } catch {
+      setLocateError("Couldn't get your location. Try again or choose on the map.");
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  const handleChooseOnMap = () => {
+    setQuery('');
+    onClose();
+    onChooseOnMap?.();
+  };
+
+  const quickActions = (
+    <View style={styles.quick}>
+      <PressableScale
+        onPress={() => void handleUseCurrentLocation()}
+        haptic="select"
+        accessibilityRole="button"
+        style={styles.quickRow}>
+        <View style={styles.quickIcon}>
+          {locating ? (
+            <ActivityIndicator size="small" color={colors.primary} />
+          ) : (
+            <Icon name="crosshair" size={18} color={colors.primary} strokeWidth={2.4} />
+          )}
+        </View>
+        <View style={styles.quickText}>
+          <Text style={styles.quickTitle}>Use my current location</Text>
+          {locateError ? <Text style={styles.statusMiss}>{locateError}</Text> : null}
+        </View>
+      </PressableScale>
+      {onChooseOnMap ? (
+        <PressableScale onPress={handleChooseOnMap} haptic="select" accessibilityRole="button" style={styles.quickRow}>
+          <View style={styles.quickIcon}>
+            <Icon name="map-pin" size={18} color={colors.primary} strokeWidth={2.4} />
+          </View>
+          <View style={styles.quickText}>
+            <Text style={styles.quickTitle}>Choose on map</Text>
+            <Text style={styles.status}>Drop a pin on the exact spot</Text>
+          </View>
+        </PressableScale>
+      ) : null}
+    </View>
+  );
 
   const handleSelectPrediction = async (prediction: PlacePrediction) => {
     if (resolvingId) return;
@@ -186,6 +253,7 @@ export function AddressSearchSheet({
             keyExtractor={(item) => item.id}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.list}
+            ListHeaderComponent={quickActions}
             renderItem={({ item, index }) => (
               <Animated.View entering={FadeIn.delay(Math.min(index, 8) * 30)}>
                 <PlaceRow place={item} onPress={() => handleSelectSaved(item)} />
@@ -248,6 +316,23 @@ const useStyles = makeStyles(({ colors, type }) => ({
   status: type.caption,
   statusMiss: { ...type.caption, color: colors.warning },
   list: { paddingHorizontal: screenGutter, paddingBottom: spacing.xxl },
+  quick: {
+    marginBottom: spacing.sm,
+    paddingBottom: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.divider,
+  },
+  quickRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
+  quickIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primarySubtle,
+  },
+  quickText: { flex: 1, gap: 2 },
+  quickTitle: { ...type.body, fontWeight: '600' },
   separator: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.divider,

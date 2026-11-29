@@ -194,7 +194,7 @@ export function DocumentsReviewScreen({ navigation }: Props) {
       ) : null}
 
       <Text style={styles.note}>
-        An admin reviews your documents, usually within a day. You can book trips as a passenger
+        An admin reviews your documents, usually within a day. You can book trips as a customer
         while you wait.
       </Text>
     </Screen>

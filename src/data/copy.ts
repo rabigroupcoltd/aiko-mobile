@@ -55,7 +55,16 @@ export const CAPTURE_CONFIG: Record<CaptureTarget, CaptureConfig> = {
 export const LIVENESS_COPY = {
   screenTitle: 'Selfie check',
   screenSubtitle:
-    "We'll ask you to blink or nod — it shows us it's really you. Then we take your profile photo. It takes about 10 seconds.",
+    "We'll ask for one quick move — a blink, a nod or a turn of the head — then take your profile photo. It takes about 10 seconds.",
+
+  /** Why we ask. Shown before the check starts. */
+  why: {
+    title: 'Why we ask',
+    body:
+      'This check keeps everyone on Aiko safe. It confirms a real person is behind every account, so riders know who they are picking up from and delivering to, and fake or stolen accounts are kept out.',
+  },
+  /** Under the Skip button, for customers. */
+  skipNote: 'You can skip for now and add a verified photo later from your profile.',
 
   /** Shown before the check starts. Written for real conditions: harsh sun, dim rooms at night. */
   tips: [
@@ -110,6 +119,14 @@ export const LIVENESS_COPY = {
     nodBack: {
       title: 'Look back up',
       subtitle: 'Bring your head back to face the camera.',
+    },
+    turn: {
+      title: 'Now turn your head',
+      subtitle: 'Look to the left or right, then back at the camera.',
+    },
+    turnBack: {
+      title: 'Look back at the camera',
+      subtitle: 'Turn your head back to face the phone.',
     },
     settle: {
       title: 'Look at the camera',

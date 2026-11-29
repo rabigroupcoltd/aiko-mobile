@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 
 import { SwitchModeManager, useOnboardingState } from '@/modules/onboarding/onboardingController';
 import type { AccountType } from '@/modules/shared/apiTypes';
+import { openSelfieCheck } from '@/navigation/navigationRef';
 import { stopBackgroundLocation } from '@/services/backgroundLocation';
 import { haptics } from '@/utils/haptics';
 import showToast from '@/utils/toast';
@@ -76,6 +77,19 @@ export function useSwitchMode() {
       return;
     }
 
+    // Riding needs the selfie check, which customers may have skipped.
+    if (!onboarding?.requirements.liveness) {
+      Alert.alert(
+        'First, a quick selfie check',
+        'Every rider passes a short selfie check so customers know who is coming. It takes about 10 seconds. Then you can start your rider application.',
+        [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'Take selfie', onPress: () => openSelfieCheck() },
+        ],
+      );
+      return;
+    }
+
     if (status === 'NOT_APPLICABLE' || status === 'NOT_SUBMITTED') {
       Alert.alert(
         'Become an Aiko rider',
@@ -89,7 +103,7 @@ export function useSwitchMode() {
     }
 
     void perform('RIDER');
-  }, [perform, status, target.accountType]);
+  }, [onboarding?.requirements.liveness, perform, status, target.accountType]);
 
   return { target, requestSwitch, switchTo: perform, switching: isLoading, isRider, status };
 }

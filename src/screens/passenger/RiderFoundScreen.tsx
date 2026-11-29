@@ -237,7 +237,7 @@ export function RiderFoundScreen({ navigation, route }: Props) {
         style: 'destructive',
         onPress: async () => {
           try {
-            await cancelOrder({ id: orderId, reason: 'Cancelled by passenger' });
+            await cancelOrder({ id: orderId, reason: 'Cancelled by customer' });
             goHome();
           } catch (e: any) {
             showToast.error(e?.message ?? 'We could not cancel your order. Please try again.');

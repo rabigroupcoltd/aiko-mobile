@@ -136,7 +136,16 @@ export function HomeScreen({ navigation }: Props) {
       ) : null}
 
       <Animated.View entering={FadeInDown.delay(140).springify().damping(16)}>
-        <MapPanel pickup={pickup} dropoff={dropoff} style={styles.map} />
+        <MapPanel
+          pickup={pickup}
+          dropoff={dropoff}
+          style={styles.map}
+          showUserLocation
+          showLandmarks
+          onPickOnMap={() =>
+            navigation.navigate(ROUTES.MAP_PICKER, { target: pickup ? 'dropoff' : 'pickup' })
+          }
+        />
       </Animated.View>
 
       <Animated.View entering={FadeInDown.delay(200).springify().damping(16)} layout={LinearTransition}>
@@ -223,6 +232,9 @@ export function HomeScreen({ navigation }: Props) {
         }
         onSelect={handleSelect}
         onClose={() => setSheet(null)}
+        onChooseOnMap={() => {
+          if (sheet) navigation.navigate(ROUTES.MAP_PICKER, { target: sheet });
+        }}
       />
     </Screen>
   );
@@ -328,7 +340,7 @@ function ContactRow({
 const useStyles = makeStyles(({ colors, type }) => ({
   greeting: { ...type.title },
   prompt: { ...type.bodySmall, marginTop: spacing.xxs, marginBottom: spacing.base },
-  map: { height: 220, marginBottom: spacing.base },
+  map: { height: 250, marginBottom: spacing.base },
   trackBanner: {
     flexDirection: 'row',
     alignItems: 'center',

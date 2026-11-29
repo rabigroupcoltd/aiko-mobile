@@ -1,5 +1,12 @@
 import { LIVENESS_COPY } from '@/data/copy';
-import type { LivenessState } from './types';
+import type { ChallengeKind, LivenessState } from './types';
+
+/** Short name of each gesture, for the progress steps and the on-face hint. */
+export const CHALLENGE_LABELS: Record<ChallengeKind, string> = {
+  BLINK: 'Blink',
+  NOD: 'Nod',
+  TURN: 'Turn',
+};
 
 export interface Prompt {
   id: string;
@@ -35,6 +42,11 @@ export function promptFor(state: LivenessState): Prompt {
         return state.stage === 'ACTING'
           ? { id: 'blinkOpen', ...p.blinkOpen }
           : { id: 'blink', ...p.blink };
+      }
+      if (state.challenge === 'TURN') {
+        return state.stage === 'ACTING'
+          ? { id: 'turnBack', ...p.turnBack }
+          : { id: 'turn', ...p.turn };
       }
       return state.stage === 'ACTING'
         ? { id: 'nodBack', ...p.nodBack }
