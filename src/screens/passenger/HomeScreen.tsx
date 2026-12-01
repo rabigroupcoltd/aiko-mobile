@@ -9,6 +9,7 @@ import { MapPanel } from '@/components/booking/MapPanel';
 import { VehiclePicker } from '@/components/booking/VehiclePicker';
 import { AppHeader, Avatar, Button, Card, Icon, Screen } from '@/components/ui';
 import { BOOKING_COPY } from '@/data/copy';
+import { useRideEvents } from '@/hooks/useRideSocket';
 import { useGetTrackingManager } from '@/modules/orders/ordersController';
 import { useGetAllFareEstimatesManager } from '@/modules/pricing/pricingController';
 import { ROUTES } from '@/navigation/routes';
@@ -64,7 +65,12 @@ export function HomeScreen({ navigation }: Props) {
     [quotes, vehicleType],
   );
 
-  const { data: tracked } = useGetTrackingManager({ refetchInterval: 60_000 });
+  const { data: tracked, refetch: refetchTracked } = useGetTrackingManager({ refetchInterval: 60_000 });
+  // Keep the "on the way" banner live instead of up to a minute stale.
+  useRideEvents(
+    ['ORDER_RESERVED', 'ORDER_STATUS', 'ORDER_CANCELLED', 'ORDER_NO_DRIVER'],
+    () => void refetchTracked(),
+  );
   const activeOrders = tracked ?? [];
   const withRider = activeOrders.filter((order) => order.driver).length;
 
@@ -136,7 +142,16 @@ export function HomeScreen({ navigation }: Props) {
       ) : null}
 
       <Animated.View entering={FadeInDown.delay(140).springify().damping(16)}>
-        <MapPanel pickup={pickup} dropoff={dropoff} style={styles.map} />
+        <MapPanel
+          pickup={pickup}
+          dropoff={dropoff}
+          style={styles.map}
+          showUserLocation
+          showLandmarks
+          onPickOnMap={() =>
+            navigation.navigate(ROUTES.MAP_PICKER, { target: pickup ? 'dropoff' : 'pickup' })
+          }
+        />
       </Animated.View>
 
       <Animated.View entering={FadeInDown.delay(200).springify().damping(16)} layout={LinearTransition}>
@@ -223,6 +238,9 @@ export function HomeScreen({ navigation }: Props) {
         }
         onSelect={handleSelect}
         onClose={() => setSheet(null)}
+        onChooseOnMap={() => {
+          if (sheet) navigation.navigate(ROUTES.MAP_PICKER, { target: sheet });
+        }}
       />
     </Screen>
   );
@@ -328,7 +346,7 @@ function ContactRow({
 const useStyles = makeStyles(({ colors, type }) => ({
   greeting: { ...type.title },
   prompt: { ...type.bodySmall, marginTop: spacing.xxs, marginBottom: spacing.base },
-  map: { height: 220, marginBottom: spacing.base },
+  map: { height: 250, marginBottom: spacing.base },
   trackBanner: {
     flexDirection: 'row',
     alignItems: 'center',

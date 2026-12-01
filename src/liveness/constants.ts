@@ -41,6 +41,13 @@ export const LIVENESS = {
   NOD_RETURN_SHARE: 0.5,
   NOD_MAX_YAW_DEG: 20,
 
+  // Turn: look left or right, then back — yaw change from the starting angle.
+  TURN_DELTA_DEG: 20,
+  TURN_RETURN_DEG: 8,
+  TURN_RETURN_SHARE: 0.5,
+  /** A turn is side to side; tipping the head this far instead is not a turn. */
+  TURN_MAX_PITCH_DEG: 18,
+
   // Settle: after the challenge, wait briefly for a front-on, eyes-open pose
   // so the photo is a good one — but never block on it.
   SETTLE_MAX_YAW_DEG: 18,

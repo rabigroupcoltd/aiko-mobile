@@ -106,7 +106,7 @@ export function ProfileFormScreen({ navigation }: Props) {
       footer={<Button label="Continue" onPress={handleContinue} testID="profile-continue" />}>
       <AppHeader
         title="Tell us about you"
-        subtitle="This is how riders and passengers will recognise you, and your rider will use your number to reach you about a trip."
+        subtitle="This is how riders and customers will recognise you, and your rider will use your number to reach you about a trip."
         trailing={<StepDots total={ONBOARDING_TOTAL_STEPS} current={0} />}
       />
 

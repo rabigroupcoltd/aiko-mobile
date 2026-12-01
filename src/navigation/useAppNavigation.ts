@@ -38,7 +38,7 @@ export function useOpenCamera() {
 
   return async (target: CaptureTarget) => {
     // The profile photo is a live selfie: full-screen front camera plus a
-    // random blink-or-nod check, the same as at sign-up.
+    // one random gesture (blink, nod or turn), the same as at sign-up.
     if (target === 'profile') {
       navigation.navigate(ROUTES.PROFILE_PHOTO);
       return;

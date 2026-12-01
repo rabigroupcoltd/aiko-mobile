@@ -1,11 +1,14 @@
 /**
- * IDLE → FACE_SEARCH (find one face) → CHALLENGE (blink or nod, picked at
- * random) → SETTLE (look back at the camera) → PASSED, when the photo is taken.
+ * IDLE → FACE_SEARCH (find one face) → CHALLENGE (one gesture — blink, nod or
+ * turn — picked at random) → SETTLE (look back at the camera) → PASSED, when
+ * the photo is taken.
  */
 export type LivenessPhase = 'IDLE' | 'FACE_SEARCH' | 'CHALLENGE' | 'SETTLE' | 'PASSED' | 'FAILED';
 
-/** The action asked of the user. Random per attempt, so a recording can't anticipate it. */
-export type ChallengeKind = 'BLINK' | 'NOD';
+/** The single gesture asked of the user. Random per attempt, so a recording can't anticipate it. */
+export type ChallengeKind = 'BLINK' | 'NOD' | 'TURN';
+
+export const CHALLENGES: readonly ChallengeKind[] = ['BLINK', 'NOD', 'TURN'];
 
 /** READY: waiting for the action. ACTING: eyes closed / head tipped, waiting for the return. */
 export type ChallengeStage = 'READY' | 'ACTING';
@@ -74,6 +77,7 @@ export interface LivenessState {
   pitchBaseline: number | null;
   yawBaseline: number | null;
   peakPitchDelta: number;
+  peakYawDelta: number;
 
   settledSince: number | null;
 

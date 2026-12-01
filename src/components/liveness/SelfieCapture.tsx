@@ -26,6 +26,8 @@ export interface SelfieCaptureProps {
   onConfirm: (uri: string) => Promise<void>;
   onBack: () => void;
   confirmLabel?: string;
+  /** Customers may skip the check. When set, a Skip button is offered before starting. */
+  onSkip?: () => void;
 }
 
 /**
@@ -38,6 +40,7 @@ export function SelfieCapture({
   onConfirm,
   onBack,
   confirmLabel = 'Use this photo',
+  onSkip,
 }: SelfieCaptureProps) {
   const cameraActive = useCameraActive();
   const { hasPermission, requestPermission } = useCameraPermission();
@@ -113,7 +116,11 @@ export function SelfieCapture({
         </Text>
         <Button label="Allow camera" onPress={() => void requestPermission()} />
         <Button label="Open Settings" variant="ghost" onPress={() => void Linking.openSettings()} />
-        <Button label="Go back" variant="ghost" onPress={onBack} />
+        {onSkip ? (
+          <Button label="Skip for now" variant="ghost" onPress={onSkip} />
+        ) : (
+          <Button label="Go back" variant="ghost" onPress={onBack} />
+        )}
       </SafeAreaView>
     );
   }
@@ -218,6 +225,15 @@ export function SelfieCapture({
             <Text style={styles.promptSubtitle}>
               {!started ? LIVENESS_COPY.screenSubtitle : passed ? 'Hold still.' : prompt.subtitle}
             </Text>
+            {!started ? (
+              <View style={styles.why}>
+                <Icon name="shield-check" size={18} color={colors.livenessSuccess} />
+                <Text style={styles.whyText}>
+                  <Text style={styles.whyTitle}>{LIVENESS_COPY.why.title}. </Text>
+                  {LIVENESS_COPY.why.body}
+                </Text>
+              </View>
+            ) : null}
             {failed && attempt > 1 ? (
               <Text style={styles.attempts}>
                 Attempt {attempt} of {LIVENESS.MAX_ATTEMPTS}
@@ -236,6 +252,12 @@ export function SelfieCapture({
                 ))}
               </View>
               <Button label="Start" onPress={restart} />
+              {onSkip ? (
+                <>
+                  <Button label="Skip for now" variant="secondary" onPress={onSkip} />
+                  <Text style={styles.skipNote}>{LIVENESS_COPY.skipNote}</Text>
+                </>
+              ) : null}
             </View>
           ) : null}
 
@@ -295,6 +317,17 @@ const styles = StyleSheet.create({
   tips: { gap: 2, paddingHorizontal: spacing.xs },
   tip: { ...typography.bodySmall, color: colors.neutral[300] },
   exhausted: { ...typography.caption, color: colors.neutral[400], textAlign: 'center' },
+  why: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(255,255,255,0.18)',
+  },
+  whyText: { ...typography.caption, color: colors.neutral[300], flex: 1 },
+  whyTitle: { ...typography.caption, fontWeight: '700', color: colors.onPrimary },
+  skipNote: { ...typography.caption, color: colors.neutral[400], textAlign: 'center', marginTop: -spacing.xs },
 
   permission: {
     flex: 1,

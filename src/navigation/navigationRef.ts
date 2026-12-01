@@ -35,6 +35,21 @@ function dispatch(name: string, params: object | undefined, what: string): void 
   });
 }
 
+/**
+ * Opens the selfie check from anywhere. `optional` adds a Skip button — used
+ * for a new customer right after onboarding. Goes through the root navigator
+ * because the caller's own navigator may just have been replaced.
+ */
+export function openSelfieCheck({ optional = false }: { optional?: boolean } = {}): void {
+  whenReady(() => {
+    try {
+      navigationRef.dispatch(CommonActions.navigate({ name: ROUTES.PROFILE_PHOTO, params: { optional } }));
+    } catch (error) {
+      log.warn('Could not open the selfie check', error);
+    }
+  });
+}
+
 export function openOrderTracking(orderId: string): void {
   dispatch(
     ROUTES.HOME_TAB,

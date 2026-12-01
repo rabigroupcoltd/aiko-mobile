@@ -19,6 +19,8 @@ export interface SelfieCaptureProps {
   onConfirm: (uri: string) => Promise<void>;
   onBack: () => void;
   confirmLabel?: string;
+  /** Customers may skip the photo. When set, a Skip button is offered before starting. */
+  onSkip?: () => void;
 }
 
 type Phase = 'intro' | 'starting' | 'live' | 'review';
@@ -34,6 +36,7 @@ export function SelfieCapture({
   onConfirm,
   onBack,
   confirmLabel = 'Use this photo',
+  onSkip,
 }: SelfieCaptureProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -227,6 +230,13 @@ export function SelfieCapture({
 
           {phase === 'intro' || phase === 'starting' ? (
             <Button label="Open camera" onPress={() => void startCamera()} loading={phase === 'starting'} />
+          ) : null}
+
+          {phase === 'intro' && onSkip ? (
+            <>
+              <Button label="Skip for now" variant="secondary" onPress={onSkip} />
+              <Text style={styles.hint}>You can add a photo later from your profile.</Text>
+            </>
           ) : null}
 
           {phase === 'live' ? (

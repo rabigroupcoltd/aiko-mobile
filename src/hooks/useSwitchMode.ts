@@ -1,11 +1,14 @@
 import { useCallback } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 
 import { SwitchModeManager, useOnboardingState } from '@/modules/onboarding/onboardingController';
 import type { AccountType } from '@/modules/shared/apiTypes';
+import { openSelfieCheck } from '@/navigation/navigationRef';
 import { stopBackgroundLocation } from '@/services/backgroundLocation';
 import { haptics } from '@/utils/haptics';
 import showToast from '@/utils/toast';
+
+const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.nuriq.aiko';
 
 export type ModeTarget = {
   accountType: AccountType;
@@ -76,6 +79,33 @@ export function useSwitchMode() {
       return;
     }
 
+    // Rider sign-up needs the phone's document scanner and the liveness check,
+    // neither of which runs in a browser. Send web users to the Android app.
+    if (Platform.OS === 'web') {
+      Alert.alert(
+        'Ride with Aiko on Android',
+        'Signing up as a rider needs the Aiko app on an Android phone, so we can scan your documents and check your selfie. Get it from Google Play.',
+        [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'Get the app', onPress: () => void Linking.openURL(PLAY_STORE_URL) },
+        ],
+      );
+      return;
+    }
+
+    // Riding needs the selfie check, which customers may have skipped.
+    if (!onboarding?.requirements.liveness) {
+      Alert.alert(
+        'First, a quick selfie check',
+        'Every rider passes a short selfie check so customers know who is coming. It takes about 10 seconds. Then you can start your rider application.',
+        [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'Take selfie', onPress: () => openSelfieCheck() },
+        ],
+      );
+      return;
+    }
+
     if (status === 'NOT_APPLICABLE' || status === 'NOT_SUBMITTED') {
       Alert.alert(
         'Become an Aiko rider',
@@ -89,7 +119,7 @@ export function useSwitchMode() {
     }
 
     void perform('RIDER');
-  }, [perform, status, target.accountType]);
+  }, [onboarding?.requirements.liveness, perform, status, target.accountType]);
 
   return { target, requestSwitch, switchTo: perform, switching: isLoading, isRider, status };
 }

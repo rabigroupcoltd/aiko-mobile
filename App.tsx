@@ -1,8 +1,8 @@
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, type LinkingOptions } from '@react-navigation/native';
 import { QueryClientProvider } from '@tanstack/react-query';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -47,6 +47,15 @@ function routeFromNotification(data: PushData): void {
   }
 }
 
+/**
+ * Web only: record each screen in the browser history, so the browser / Android
+ * back button goes back one screen instead of leaving the app. Startup always
+ * begins at the root (no deep-link restore): the screens depend on in-memory
+ * state that a reload does not have.
+ */
+const WEB_LINKING: LinkingOptions<ReactNavigation.RootParamList> | undefined =
+  Platform.OS === 'web' ? { prefixes: [], getInitialURL: async () => null } : undefined;
+
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function ThemedApp() {
@@ -61,6 +70,7 @@ function ThemedApp() {
       <NavigationContainer
         ref={navigationRef}
         theme={navigationThemeFor(colors)}
+        linking={WEB_LINKING}
         onReady={onNavigationReady}>
         <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         <RootNavigator />

@@ -16,7 +16,14 @@ import { useOpenCamera, useOpenDrawer } from '@/navigation/useAppNavigation';
 import { useAppStore } from '@/store/appStore';
 import { useAuthStore } from '@/store/authStore';
 import { makeStyles, spacing } from '@/theme';
+import { formatDateForDisplay, parseIsoDate } from '@/utils/date';
 import { formatE164ForDisplay } from '@/utils/phone';
+
+/** The API sends a full timestamp ("1995-06-15T00:00:00.000Z"); show DD/MM/YYYY. */
+function formatDob(dob: string | null | undefined): string {
+  const date = dob ? parseIsoDate(dob.slice(0, 10)) : null;
+  return date ? formatDateForDisplay(date) : '—';
+}
 
 export function ProfileScreen() {
   const styles = useStyles();
@@ -49,7 +56,7 @@ export function ProfileScreen() {
         />
         <Text style={styles.name}>{fullName}</Text>
         <View style={styles.chips}>
-          <Chip label={isRider ? 'Rider' : 'Passenger'} tone="brand" />
+          <Chip label={isRider ? 'Rider' : 'Customer'} tone="brand" />
           {livenessPassed ? <Chip label="✓ Identity verified" tone="success" /> : null}
           {isRider ? (
             <Chip
@@ -86,7 +93,7 @@ export function ProfileScreen() {
         <Text style={styles.sectionTitle}>Account details</Text>
         <Row label="Phone number" value={user?.phone ? formatE164ForDisplay(user.phone) : '—'} />
         <Row label="Email address" value={user?.email ?? '—'} />
-        <Row label="Date of birth" value={user?.dob ?? '—'} />
+        <Row label="Date of birth" value={formatDob(user?.dob)} />
         <Row
           label="Member since"
           value={

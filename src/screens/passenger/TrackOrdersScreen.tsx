@@ -1,4 +1,4 @@
-import { Camera, GeoJSONSource, Layer, Map, Marker, type CameraStop } from '@maplibre/maplibre-react-native';
+import { Camera, Map, Marker, type CameraStop } from '@maplibre/maplibre-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -17,7 +17,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PressableScale, PulseDot, Shimmer } from '@/components/motion';
 import { Avatar, Chip, Icon } from '@/components/ui';
 import { MINNA_CENTER } from '@/config/env';
+import { RouteLine } from '@/components/booking/RouteLine';
 import { useGlidingPosition } from '@/hooks/useGlidingPosition';
+import { trimRouteTo, useLineFeature, useRoadRoute, useRouteAnchor } from '@/hooks/useRoadRoute';
 import { useRideEvent } from '@/hooks/useRideSocket';
 import { useGetOrderEtaManager, useGetTrackingManager } from '@/modules/orders/ordersController';
 import type { TrackedOrder } from '@/modules/orders/ordersTypes';
@@ -143,32 +145,40 @@ export function TrackOrdersScreen({ navigation, route }: Props) {
   const selected = orders.find((o) => o.orderId === selectedId) ?? null;
   const selectedPosition = selected ? positionOf(selected) : null;
 
+  // The selected order's road route: from its rider to where they are heading,
+  // or the whole trip before a rider is moving. Re-routed only after the rider
+  // has moved a fair way, and trimmed so it starts at the bike.
+  const headingTo = selected
+    ? HEADING_TO_DROPOFF.includes(selected.status)
+      ? selected.dropoff
+      : selected.pickup
+    : null;
+  const anchor = useRouteAnchor(selectedPosition, selectedId);
+  const road = useRoadRoute(
+    selected ? (selectedPosition ? anchor : selected.pickup) : null,
+    selected ? (selectedPosition ? headingTo : selected.dropoff) : null,
+  );
+  const routeCoords = useMemo(
+    () => (road ? (selectedPosition ? trimRouteTo(road.coordinates, selectedPosition) : road.coordinates) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [road, selectedPosition?.lat, selectedPosition?.lng],
+  );
+  const routeLine = useLineFeature(routeCoords);
+
   // Follow the selected rider with a gentle ease, timed to the marker's glide
-  // between pings, instead of a fly-to on every update.
+  // between pings; before a rider moves, frame the whole road route.
   const stop = useMemo<CameraStop>(() => {
     if (selectedPosition) {
       return { center: toLngLat(selectedPosition), zoom: 15, duration: 1000, easing: 'ease' };
     }
-    if (selected) return boundsOf([toLngLat(selected.pickup), toLngLat(selected.dropoff)]);
+    if (selected) {
+      return boundsOf([toLngLat(selected.pickup), toLngLat(selected.dropoff), ...(road?.coordinates ?? [])]);
+    }
     return boundsOf(
       orders.map((o) => positionOf(o)).filter(Boolean).map((p) => toLngLat(p!)),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedId, selectedPosition?.lat, selectedPosition?.lng, orders.length]);
-
-  const routeLine = useMemo(() => {
-    if (!selected) return null;
-    const target = HEADING_TO_DROPOFF.includes(selected.status) ? selected.dropoff : selected.pickup;
-    const from = selectedPosition ?? selected.pickup;
-    const coordinates = selectedPosition
-      ? [toLngLat(from), toLngLat(target)]
-      : [toLngLat(selected.pickup), toLngLat(selected.dropoff)];
-    return {
-      type: 'Feature' as const,
-      properties: {},
-      geometry: { type: 'LineString' as const, coordinates },
-    };
-  }, [selected, selectedPosition]);
+  }, [selectedId, selectedPosition?.lat, selectedPosition?.lng, orders.length, road]);
 
   function select(orderId: string, scroll = true) {
     setSelectedId(orderId);
@@ -201,15 +211,13 @@ export function TrackOrdersScreen({ navigation, route }: Props) {
         compass={false}>
         <Camera {...stop} />
 
-        {routeLine ? (
-          <GeoJSONSource id="selected-route" data={routeLine}>
-            <Layer
-              id="selected-route-line"
-              type="line"
-              layout={{ 'line-cap': 'round' }}
-              paint={{ 'line-color': green[900], 'line-width': 3, 'line-dasharray': [1.5, 1.5] }}
-            />
-          </GeoJSONSource>
+        {routeLine && road ? (
+          <RouteLine
+            id="selected-route"
+            feature={routeLine}
+            color={green[900]}
+            estimate={road.source === 'estimate'}
+          />
         ) : null}
 
         {selected ? (
