@@ -22,6 +22,7 @@ export const INFO_CODES = {
   MESSAGE: 'MESSAGE',
   MESSAGE_READ: 'MESSAGE_READ',
   KYC_UPDATED: 'KYC_UPDATED',
+  SHIFT_ENDED: 'SHIFT_ENDED',
 } as const;
 
 export type InfoCode = (typeof INFO_CODES)[keyof typeof INFO_CODES];
@@ -78,6 +79,7 @@ export interface InfoPayloads {
   MESSAGE: { message: { orderId: string; [key: string]: unknown } };
   MESSAGE_READ: { orderId: string; readerId: string; readAt: string; count: number };
   KYC_UPDATED: { driver: { id: string; kycStatus: string; [key: string]: unknown } };
+  SHIFT_ENDED: { driverId: string; message: string };
 }
 
 export interface InfoEnvelope<K extends InfoCode = InfoCode> {

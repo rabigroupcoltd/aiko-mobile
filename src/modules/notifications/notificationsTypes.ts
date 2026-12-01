@@ -21,6 +21,7 @@ export const PUSH_TYPES = [
   'ORDER_DELIVERED',
   'ORDER_NO_DRIVER',
   'DRIVER_UNREACHABLE',
+  'SHIFT_ENDED',
 ] as const;
 export type PushType = (typeof PUSH_TYPES)[number];
 

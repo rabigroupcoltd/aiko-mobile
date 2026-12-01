@@ -7,7 +7,9 @@ import {
   GoOnlineManager,
   useGetDriverStateManager,
 } from '@/modules/drivers/driversController';
+import { useRideEvent } from '@/hooks/useRideSocket';
 import { createLogger } from '@/utils/logger';
+import showToast from '@/utils/toast';
 
 const log = createLogger('shift');
 
@@ -33,6 +35,9 @@ export function useDriverShift() {
     const beat = () => {
       void sendHeartbeatRef.current().catch((error) => {
         log.debug('heartbeat failed', error?.message);
+        // The server may have switched us off (e.g. work hours ended) while the
+        // socket was down, so check rather than keep showing "online".
+        void refetchRef.current();
       });
     };
 
@@ -42,6 +47,12 @@ export function useDriverShift() {
 
     return () => clearInterval(timer);
   }, [online]);
+
+  // Work hours ended and the server took this rider offline.
+  useRideEvent('SHIFT_ENDED', (data) => {
+    void refetchRef.current();
+    showToast.info(data.message);
+  });
 
   useEffect(() => {
     const onChange = (next: AppStateStatus) => {
