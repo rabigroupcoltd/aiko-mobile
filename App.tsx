@@ -19,6 +19,7 @@ import {
   openOrderTracking,
 } from '@/navigation/navigationRef';
 import { RootNavigator } from '@/navigation/RootNavigator';
+import { registerPlateOcr } from '@/services/plateOcrEngine';
 import { ThemeProvider, navigationThemeFor, useTheme } from '@/theme';
 
 function routeFromNotification(data: PushData): void {
@@ -48,6 +49,8 @@ function routeFromNotification(data: PushData): void {
 }
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
+
+registerPlateOcr();
 
 function ThemedApp() {
   const { colors, scheme } = useTheme();

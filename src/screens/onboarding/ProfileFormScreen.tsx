@@ -5,7 +5,6 @@ import { View } from 'react-native';
 import {
   AppHeader,
   Button,
-  DateField,
   PhoneInput,
   Screen,
   StepDots,
@@ -17,7 +16,6 @@ import type { OnboardingStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/appStore';
 import { useAuthStore } from '@/store/authStore';
 import { ONBOARDING_TOTAL_STEPS } from '@/store/selectors';
-import { latestDobForAge, parseIsoDate, toIsoDate } from '@/utils/date';
 import { isValidNigerianPhone, toE164, toNationalNumber } from '@/utils/phone';
 
 type Props = NativeStackScreenProps<
@@ -29,13 +27,8 @@ interface Errors {
   email?: string;
   firstName?: string;
   lastName?: string;
-  dob?: string;
   phone?: string;
 }
-
-const MIN_AGE = 18;
-
-const LATEST_ALLOWED_DOB = latestDobForAge(MIN_AGE);
 
 export function ProfileFormScreen({ navigation }: Props) {
   const user = useAuthStore((s) => s.user);
@@ -49,9 +42,6 @@ export function ProfileFormScreen({ navigation }: Props) {
     user?.lastName ?? googleAccount?.familyName ?? ''
   );
   const [email, setEmail] = useState(user?.email ?? googleAccount?.email ?? '');
-  const [dob, setDob] = useState<Date | null>(
-    user?.dob ? parseIsoDate(user.dob) : null
-  );
   const [phone, setPhone] = useState(toNationalNumber(user?.phone ?? ''));
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
@@ -68,19 +58,13 @@ export function ProfileFormScreen({ navigation }: Props) {
 
     if (!isValidNigerianPhone(phone)) next.phone = 'Enter a valid Nigerian mobile number.';
 
-    if (!dob) {
-      next.dob = 'Select your date of birth.';
-    } else if (dob > LATEST_ALLOWED_DOB) {
-      next.dob = `You must be at least ${MIN_AGE} to use Aiko.`;
-    }
-
     return next;
   };
 
   const handleContinue = async () => {
     const found = validate();
     setErrors(found);
-    if (Object.keys(found).length > 0 || !dob) return;
+    if (Object.keys(found).length > 0) return;
 
     setSaving(true);
     try {
@@ -89,7 +73,6 @@ export function ProfileFormScreen({ navigation }: Props) {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         phone: toE164(phone),
-        dob: toIsoDate(dob),
       });
       const next = onboardingStepRoute(state.resumeStep);
       if (next) navigation.navigate(next);
@@ -147,18 +130,6 @@ export function ProfileFormScreen({ navigation }: Props) {
             if (errors.phone) setErrors((prev) => ({ ...prev, phone: undefined }));
           }}
           error={errors.phone}
-        />
-        <DateField
-          label="Date of birth"
-          value={dob}
-          onChange={(next) => {
-            setDob(next);
-            setErrors((prev) => ({ ...prev, dob: undefined }));
-          }}
-          error={errors.dob}
-          helper={`Tap to select. You must be ${MIN_AGE} or older.`}
-          maximumDate={LATEST_ALLOWED_DOB}
-          testID="profile-dob"
         />
       </View>
     </Screen>

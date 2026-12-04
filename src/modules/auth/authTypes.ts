@@ -13,7 +13,6 @@ export interface AuthUser {
   firstName: string | null;
   lastName: string | null;
   phone: string | null;
-  dob: string | null;
   photoUrl: string | null;
   profilePhotoUrl: string | null;
   firebaseUid?: string | null;

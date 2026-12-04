@@ -3,13 +3,10 @@ import { createLogger } from '@/utils/logger';
 const log = createLogger('plateOcr');
 
 /**
- * Reads the text lines in an image. Supplied by whichever on-device OCR engine
- * the build includes — for example `@react-native-ml-kit/text-recognition`:
- *
- *   registerTextRecognizer(async (uri) => (await TextRecognition.recognize(uri)).blocks.map((b) => b.text));
- *
- * None is bundled today, so recognisePlate resolves null and the rider reads
- * the number off the cropped scan instead. Either way the number is only a
+ * Reads the text lines in an image. On phones this is Google ML Kit, wired up
+ * in plateOcrEngine.native.ts at startup. Without an engine (the web build, or
+ * an older app build) recognisePlate resolves null and the rider reads the
+ * number off the cropped scan instead. Either way the number is only a
  * suggestion: the rider confirms it, and an admin checks it against the plate
  * image before approval.
  */

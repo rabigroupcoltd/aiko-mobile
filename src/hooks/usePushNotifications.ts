@@ -45,6 +45,8 @@ const INVALIDATES: Record<PushType, string[]> = {
   ORDER_DELIVERED: [MARKETPLACE_QUERY_KEY, ORDERS_QUERY_KEY, DRIVERS_QUERY_KEY],
   ORDER_NO_DRIVER: [ORDERS_QUERY_KEY],
   DRIVER_UNREACHABLE: [],
+  // The socket event shows the message; the push only brings the state up to date.
+  SHIFT_ENDED: [DRIVERS_QUERY_KEY, MARKETPLACE_QUERY_KEY],
 };
 
 const TOAST_IN_FOREGROUND: PushType[] = [
