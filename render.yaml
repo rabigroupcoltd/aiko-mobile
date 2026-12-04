@@ -15,6 +15,10 @@ services:
       - key: EXPO_PUBLIC_API_BASE_URL
         value: https://api.nuriq.tech/api
       # Same value as in the app's .env. Without it the Google button is hidden.
+      # Web sign-in redirects to Google and back (no popup), so in Google Cloud
+      # console -> Credentials -> this OAuth client, add the site's address:
+      #   Authorized JavaScript origins: https://<site>
+      #   Authorized redirect URIs:      https://<site>/   (trailing slash)
       - key: EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID
         sync: false
       # From a Firebase *Web* app (Project settings -> Your apps -> Web).

@@ -31,6 +31,8 @@ export type GoogleSignInResult =
       ok: true;
       account: GoogleAccount;
       idToken: string | null;
+      /** Web only: the nonce the ID token was requested with. */
+      rawNonce?: string;
     }
   | {
       ok: false;
@@ -111,6 +113,14 @@ export async function signInWithGoogle(): Promise<GoogleSignInResult> {
       message: error instanceof Error ? error.message : undefined,
     };
   }
+}
+
+/** Web only (the web build finishes sign-in after a page redirect). */
+export function captureGoogleRedirectResult(): void {}
+
+/** Web only (the web build finishes sign-in after a page redirect). */
+export function takeGoogleRedirectResult(): GoogleSignInResult | null {
+  return null;
 }
 
 export async function signOutOfGoogle(): Promise<void> {

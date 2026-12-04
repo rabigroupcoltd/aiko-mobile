@@ -29,7 +29,7 @@ export type FirebaseTokenResult =
   | { ok: true; idToken: string }
   | { ok: false; message: string };
 
-export async function exchangeGoogleToken(googleIdToken: string): Promise<FirebaseTokenResult> {
+export async function exchangeGoogleToken(googleIdToken: string, _rawNonce?: string): Promise<FirebaseTokenResult> {
   try {
     const credential = GoogleAuthProvider.credential(googleIdToken);
     const result = await signInWithCredential(getAuthInstance(), credential);

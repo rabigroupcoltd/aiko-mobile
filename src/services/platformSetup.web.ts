@@ -1,10 +1,15 @@
 import { Alert, type AlertButton } from 'react-native';
 
+import { captureGoogleRedirectResult } from './googleAuth';
+
 /**
  * Browser-only setup for the customer web app, run once before the app mounts.
  */
 export function setupPlatform(): void {
   patchAlert();
+  // Before the app mounts: navigation rewrites the URL, which would drop the
+  // ID token Google just put in the URL fragment.
+  captureGoogleRedirectResult();
   registerServiceWorker();
 }
 

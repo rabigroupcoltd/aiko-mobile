@@ -1,5 +1,5 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Linking, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -16,6 +16,8 @@ import {
   describeFailure,
   isGoogleSignInConfigured,
   signInWithGoogle,
+  takeGoogleRedirectResult,
+  type GoogleSignInResult,
 } from '@/services/googleAuth';
 import { useAppStore } from '@/store/appStore';
 import { green, makeStyles, radius, screenGutter, shadows, spacing } from '@/theme';
@@ -34,38 +36,55 @@ export function WelcomeScreen({ navigation }: Props) {
   const { signInWithFirebase } = FirebaseSignInManager();
   const [googleLoading, setGoogleLoading] = useState(false);
 
-  const handleGoogle = async () => {
+  const busy = useRef(false);
+
+  /** Everything after Google answers: Firebase token, then the Aiko session. */
+  const finishGoogleSignIn = async (result: GoogleSignInResult) => {
+    if (!result.ok) {
+      if (result.reason !== 'cancelled') {
+        Alert.alert('Google sign-in', describeFailure(result.reason, result.message));
+      }
+      return;
+    }
+
+    setGoogleAccount(result.account);
+
+    if (!result.idToken) {
+      Alert.alert('Google sign-in', 'Sign-in did not return a token. Please try again.');
+      return;
+    }
+
+    const exchanged = await exchangeGoogleToken(result.idToken, result.rawNonce);
+    if (!exchanged.ok) {
+      Alert.alert('Google sign-in', exchanged.message);
+      return;
+    }
+
+    await signInWithFirebase({ idToken: exchanged.idToken });
+  };
+
+  const run = async (getResult: () => Promise<GoogleSignInResult>) => {
+    if (busy.current) return;
+    busy.current = true;
     setGoogleLoading(true);
-
     try {
-      const result = await signInWithGoogle();
-
-      if (!result.ok) {
-        if (result.reason !== 'cancelled') {
-          Alert.alert('Google sign-in', describeFailure(result.reason, result.message));
-        }
-        return;
-      }
-
-      setGoogleAccount(result.account);
-
-      if (!result.idToken) {
-        Alert.alert('Google sign-in', 'Sign-in did not return a token. Please try again.');
-        return;
-      }
-
-      const exchanged = await exchangeGoogleToken(result.idToken);
-      if (!exchanged.ok) {
-        Alert.alert('Google sign-in', exchanged.message);
-        return;
-      }
-
-      await signInWithFirebase({ idToken: exchanged.idToken });
+      await finishGoogleSignIn(await getResult());
     } catch {
+      // API errors are already shown by the API layer.
     } finally {
+      busy.current = false;
       setGoogleLoading(false);
     }
   };
+
+  const handleGoogle = () => void run(signInWithGoogle);
+
+  // Web: Google redirected back to the app; finish that sign-in now.
+  useEffect(() => {
+    const redirected = takeGoogleRedirectResult();
+    if (redirected) void run(async () => redirected);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const { height } = useWindowDimensions();
   const showTrip = height >= 720;
