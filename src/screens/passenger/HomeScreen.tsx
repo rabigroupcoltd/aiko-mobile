@@ -17,7 +17,7 @@ import { useOpenDrawer } from '@/navigation/useAppNavigation';
 import type { PassengerStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/appStore';
 import { useAuthStore } from '@/store/authStore';
-import { useBookingStore } from '@/store/bookingStore';
+import { MAX_DROPOFFS, allDropoffs, useBookingStore } from '@/store/bookingStore';
 import { makeStyles, spacing, useTheme } from '@/theme';
 import type { Place } from '@/types/models';
 import { formatNationalNumber, isValidNigerianPhone } from '@/utils/phone';
@@ -27,7 +27,8 @@ type Props = NativeStackScreenProps<
   typeof ROUTES.PASSENGER_HOME
 >;
 
-type SheetTarget = 'pickup' | 'dropoff' | null;
+/** Which field the search sheet fills: the pickup, or drop-off number `index` (0-based). */
+type SheetTarget = { kind: 'pickup' } | { kind: 'dropoff'; index: number } | null;
 
 export function HomeScreen({ navigation }: Props) {
   const styles = useStyles();
@@ -42,11 +43,23 @@ export function HomeScreen({ navigation }: Props) {
   const dropoff = useBookingStore((s) => s.dropoff);
   const pickupPhone = useBookingStore((s) => s.pickupPhone);
   const dropoffPhone = useBookingStore((s) => s.dropoffPhone);
+  const extraDropoffs = useBookingStore((s) => s.extraDropoffs);
   const vehicleType = useBookingStore((s) => s.vehicleType);
   const setPickup = useBookingStore((s) => s.setPickup);
-  const setDropoff = useBookingStore((s) => s.setDropoff);
   const setPickupPhone = useBookingStore((s) => s.setPickupPhone);
-  const setDropoffPhone = useBookingStore((s) => s.setDropoffPhone);
+  const addDropoff = useBookingStore((s) => s.addDropoff);
+  const setDropoffAt = useBookingStore((s) => s.setDropoffAt);
+  const setDropoffPhoneAt = useBookingStore((s) => s.setDropoffPhoneAt);
+  const removeDropoffAt = useBookingStore((s) => s.removeDropoffAt);
+
+  // Every drop-off in delivery order; more than one makes a multi-drop booking.
+  const stops = useMemo(
+    () => allDropoffs({ dropoff, dropoffPhone, extraDropoffs }),
+    [dropoff, dropoffPhone, extraDropoffs],
+  );
+  const multiDrop = stops.length > 1;
+  const stopsSet = stops.every((stop) => stop.place);
+  const lastStop = stopsSet ? stops[stops.length - 1].place : null;
   const description = useBookingStore((s) => s.description);
   const setDescription = useBookingStore((s) => s.setDescription);
   const setVehicleType = useBookingStore((s) => s.setVehicleType);
@@ -56,8 +69,10 @@ export function HomeScreen({ navigation }: Props) {
   const { data: quotes, isFetching: quoting, isError } = useGetAllFareEstimatesManager({
     pickupLat: pickup?.lat,
     pickupLng: pickup?.lng,
-    dropoffLat: dropoff?.lat,
-    dropoffLng: dropoff?.lng,
+    dropoffLat: lastStop?.lat,
+    dropoffLng: lastStop?.lng,
+    dropoffs:
+      multiDrop && stopsSet ? stops.map((stop) => ({ lat: stop.place!.lat, lng: stop.place!.lng })) : undefined,
   });
 
   const selectedQuote = useMemo(
@@ -74,16 +89,20 @@ export function HomeScreen({ navigation }: Props) {
   const activeOrders = tracked ?? [];
   const withRider = activeOrders.filter((order) => order.driver).length;
 
-  const hasRoute = Boolean(pickup && dropoff);
+  const hasRoute = Boolean(pickup && stopsSet);
   const phonesValid =
-    isValidNigerianPhone(pickupPhone) && isValidNigerianPhone(dropoffPhone);
+    isValidNigerianPhone(pickupPhone) && stops.every((stop) => isValidNigerianPhone(stop.phone));
 
   const ready = hasRoute && phonesValid && Boolean(selectedQuote);
+  const canAddStop = stops.length < MAX_DROPOFFS && stopsSet;
 
   const handleSelect = (place: Place) => {
-    if (sheet === 'pickup') setPickup(place);
-    else if (sheet === 'dropoff') setDropoff(place);
+    if (sheet?.kind === 'pickup') setPickup(place);
+    else if (sheet?.kind === 'dropoff') setDropoffAt(sheet.index, place);
   };
+
+  // "Choose on map" from the map card fills the first empty field.
+  const firstEmptyStop = stops.findIndex((stop) => !stop.place);
 
   return (
     <Screen
@@ -144,12 +163,18 @@ export function HomeScreen({ navigation }: Props) {
       <Animated.View entering={FadeInDown.delay(140).springify().damping(16)}>
         <MapPanel
           pickup={pickup}
-          dropoff={dropoff}
+          dropoff={multiDrop ? lastStop : dropoff}
+          waypoints={multiDrop ? stops.slice(0, -1).flatMap((stop) => (stop.place ? [stop.place] : [])) : undefined}
           style={styles.map}
           showUserLocation
           showLandmarks
           onPickOnMap={() =>
-            navigation.navigate(ROUTES.MAP_PICKER, { target: pickup ? 'dropoff' : 'pickup' })
+            navigation.navigate(
+              ROUTES.MAP_PICKER,
+              pickup
+                ? { target: 'dropoff', index: firstEmptyStop === -1 ? 0 : firstEmptyStop }
+                : { target: 'pickup' },
+            )
           }
         />
       </Animated.View>
@@ -161,7 +186,7 @@ export function HomeScreen({ navigation }: Props) {
           label="Pickup"
           value={pickup?.name}
           placeholder={BOOKING_COPY.pickupPlaceholder}
-          onPress={() => setSheet('pickup')}
+          onPress={() => setSheet({ kind: 'pickup' })}
         />
         <ContactRow
           label="Pickup phone"
@@ -169,20 +194,38 @@ export function HomeScreen({ navigation }: Props) {
           value={pickupPhone}
           onChange={setPickupPhone}
         />
-        <View style={styles.rowDivider} />
-        <LocationRow
-          dotColor={colors.danger}
-          label="Drop-off"
-          value={dropoff?.name}
-          placeholder={BOOKING_COPY.searchPlaceholder}
-          onPress={() => setSheet('dropoff')}
-        />
-        <ContactRow
-          label="Drop-off phone"
-          placeholder="080 000 0000"
-          value={dropoffPhone}
-          onChange={setDropoffPhone}
-        />
+        {stops.map((stop, index) => (
+          <View key={index}>
+            <View style={styles.rowDivider} />
+            <LocationRow
+              dotColor={colors.danger}
+              label={multiDrop ? `Drop-off ${index + 1}` : 'Drop-off'}
+              value={stop.place?.name}
+              placeholder={index === 0 ? BOOKING_COPY.searchPlaceholder : 'Where is the next stop?'}
+              onPress={() => setSheet({ kind: 'dropoff', index })}
+              onRemove={multiDrop ? () => removeDropoffAt(index) : undefined}
+            />
+            <ContactRow
+              label={multiDrop ? 'Their phone' : 'Drop-off phone'}
+              placeholder="080 000 0000"
+              value={stop.phone}
+              onChange={(next) => setDropoffPhoneAt(index, next)}
+            />
+          </View>
+        ))}
+        {canAddStop ? (
+          <PressableScale
+            onPress={addDropoff}
+            haptic="select"
+            scaleTo={0.98}
+            accessibilityRole="button"
+            accessibilityLabel="Add another drop-off"
+            style={styles.addStop}>
+            <Text style={styles.addStopPlus}>+</Text>
+            <Text style={styles.addStopText}>Add another drop-off</Text>
+            <Text style={styles.addStopHint}>up to {MAX_DROPOFFS}</Text>
+          </PressableScale>
+        ) : null}
         <View style={styles.rowDivider} />
         <DescriptionRow value={description} onChange={setDescription} />
       </Card>
@@ -232,14 +275,21 @@ export function HomeScreen({ navigation }: Props) {
 
       <AddressSearchSheet
         visible={sheet !== null}
-        title={sheet === 'pickup' ? 'Where should we pick it up?' : 'Where is it going?'}
+        title={
+          sheet?.kind === 'pickup'
+            ? 'Where should we pick it up?'
+            : multiDrop && sheet
+              ? `Where is drop-off ${sheet.index + 1}?`
+              : 'Where is it going?'
+        }
         placeholder={
-          sheet === 'pickup' ? BOOKING_COPY.pickupPlaceholder : BOOKING_COPY.searchPlaceholder
+          sheet?.kind === 'pickup' ? BOOKING_COPY.pickupPlaceholder : BOOKING_COPY.searchPlaceholder
         }
         onSelect={handleSelect}
         onClose={() => setSheet(null)}
         onChooseOnMap={() => {
-          if (sheet) navigation.navigate(ROUTES.MAP_PICKER, { target: sheet });
+          if (sheet?.kind === 'pickup') navigation.navigate(ROUTES.MAP_PICKER, { target: 'pickup' });
+          else if (sheet) navigation.navigate(ROUTES.MAP_PICKER, { target: 'dropoff', index: sheet.index });
         }}
       />
     </Screen>
@@ -252,12 +302,15 @@ function LocationRow({
   value,
   placeholder,
   onPress,
+  onRemove,
 }: {
   dotColor: string;
   label: string;
   value?: string;
   placeholder: string;
   onPress: () => void;
+  /** Multi-drop: take this drop-off out of the booking. */
+  onRemove?: () => void;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -278,7 +331,19 @@ function LocationRow({
           {value ?? placeholder}
         </Text>
       </View>
-      <Icon name="chevron-right" size={18} color={colors.textDisabled} strokeWidth={2.2} />
+      {onRemove ? (
+        <PressableScale
+          onPress={onRemove}
+          haptic="select"
+          accessibilityRole="button"
+          accessibilityLabel={`Remove ${label}`}
+          hitSlop={10}
+          style={styles.removeStop}>
+          <Icon name="x" size={16} color={colors.textSecondary} strokeWidth={2.4} />
+        </PressableScale>
+      ) : (
+        <Icon name="chevron-right" size={18} color={colors.textDisabled} strokeWidth={2.2} />
+      )}
     </PressableScale>
   );
 }
@@ -394,6 +459,25 @@ const useStyles = makeStyles(({ colors, type }) => ({
     borderBottomColor: colors.divider,
   },
   contactInputError: { borderBottomColor: colors.danger },
+  addStop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.md,
+    paddingLeft: 42,
+    paddingRight: spacing.base,
+  },
+  addStopPlus: { ...type.subheading, fontSize: 18, lineHeight: 20, color: colors.primary },
+  addStopText: { ...type.subheading, fontSize: 14, color: colors.primary, flex: 1 },
+  addStopHint: { ...type.caption },
+  removeStop: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceAlt,
+  },
   rowDivider: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.divider,

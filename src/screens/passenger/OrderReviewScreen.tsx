@@ -1,5 +1,5 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useCallback, useState } from 'react';
+import { Fragment, useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
@@ -11,7 +11,7 @@ import { CreateOrderManager } from '@/modules/orders/ordersController';
 import { useGetFareEstimateManager } from '@/modules/pricing/pricingController';
 import { ROUTES } from '@/navigation/routes';
 import type { PassengerStackParamList } from '@/navigation/types';
-import { useBookingStore } from '@/store/bookingStore';
+import { allDropoffs, useBookingStore } from '@/store/bookingStore';
 import { makeStyles, spacing, useTheme } from '@/theme';
 import { haptics } from '@/utils/haptics';
 import { formatE164ForDisplay, toE164 } from '@/utils/phone';
@@ -27,6 +27,7 @@ export function OrderReviewScreen({ navigation }: Props) {
   const dropoff = useBookingStore((s) => s.dropoff);
   const pickupPhone = useBookingStore((s) => s.pickupPhone);
   const dropoffPhone = useBookingStore((s) => s.dropoffPhone);
+  const extraDropoffs = useBookingStore((s) => s.extraDropoffs);
   const description = useBookingStore((s) => s.description);
   const vehicleType = useBookingStore((s) => s.vehicleType);
   const confirmBooking = useBookingStore((s) => s.confirmBooking);
@@ -34,16 +35,28 @@ export function OrderReviewScreen({ navigation }: Props) {
   const { createOrder } = CreateOrderManager();
   const [confirming, setConfirming] = useState(false);
 
+  // Every drop-off in delivery order; only complete ones (Home checks they all are).
+  const stops = useMemo(
+    () =>
+      allDropoffs({ dropoff, dropoffPhone, extraDropoffs }).flatMap((stop) =>
+        stop.place ? [{ place: stop.place, phone: stop.phone }] : [],
+      ),
+    [dropoff, dropoffPhone, extraDropoffs],
+  );
+  const multiDrop = stops.length > 1;
+  const last = stops[stops.length - 1]?.place ?? null;
+
   const { data: quote, isFetching: quoting } = useGetFareEstimateManager({
     vehicleType,
     pickupLat: pickup?.lat,
     pickupLng: pickup?.lng,
-    dropoffLat: dropoff?.lat,
-    dropoffLng: dropoff?.lng,
+    dropoffLat: last?.lat,
+    dropoffLng: last?.lng,
+    dropoffs: multiDrop ? stops.map((s) => ({ lat: s.place.lat, lng: s.place.lng })) : undefined,
   });
 
   const handleConfirm = useCallback(async () => {
-    if (!pickup || !dropoff || confirming) return;
+    if (!pickup || !last || confirming) return;
     setConfirming(true);
     haptics.commit();
 
@@ -51,14 +64,24 @@ export function OrderReviewScreen({ navigation }: Props) {
       const order = await createOrder({
         vehicleType,
         pickupLocation: pickup.name,
-        dropoffLocation: dropoff.name,
+        dropoffLocation: last.name,
         pickupLat: pickup.lat,
         pickupLng: pickup.lng,
-        dropoffLat: dropoff.lat,
-        dropoffLng: dropoff.lng,
+        dropoffLat: last.lat,
+        dropoffLng: last.lng,
         description: description.trim() || undefined,
         pickupPhone: toE164(pickupPhone),
-        dropoffPhone: toE164(dropoffPhone),
+        dropoffPhone: toE164(stops[0].phone),
+        ...(multiDrop
+          ? {
+              dropoffs: stops.map((s) => ({
+                location: s.place.name,
+                lat: s.place.lat,
+                lng: s.place.lng,
+                phone: toE164(s.phone),
+              })),
+            }
+          : {}),
         paymentMethod: 'CASH',
         dispatch: true,
       });
@@ -72,9 +95,10 @@ export function OrderReviewScreen({ navigation }: Props) {
     }
   }, [
     pickup,
-    dropoff,
+    last,
+    stops,
+    multiDrop,
     pickupPhone,
-    dropoffPhone,
     description,
     vehicleType,
     confirming,
@@ -83,7 +107,7 @@ export function OrderReviewScreen({ navigation }: Props) {
     navigation,
   ]);
 
-  if (!pickup || !dropoff) {
+  if (!pickup || !last) {
     return (
       <Screen>
         <View style={styles.empty}>
@@ -125,7 +149,12 @@ export function OrderReviewScreen({ navigation }: Props) {
       </Animated.Text>
 
       <Animated.View entering={FadeInDown.delay(120).springify().damping(16)}>
-        <MapPanel pickup={pickup} dropoff={dropoff} style={styles.map} />
+        <MapPanel
+          pickup={pickup}
+          dropoff={last}
+          waypoints={multiDrop ? stops.slice(0, -1).map((s) => s.place) : undefined}
+          style={styles.map}
+        />
       </Animated.View>
 
       <Animated.View entering={FadeInDown.delay(180).springify().damping(16)}>
@@ -136,13 +165,17 @@ export function OrderReviewScreen({ navigation }: Props) {
           value={pickup.name}
           phone={pickupPhone}
         />
-        <View style={styles.connector} />
-        <Leg
-          dotColor={colors.danger}
-          label="Drop-off"
-          value={dropoff.name}
-          phone={dropoffPhone}
-        />
+        {stops.map((stop, index) => (
+          <Fragment key={index}>
+            <View style={styles.connector} />
+            <Leg
+              dotColor={colors.danger}
+              label={multiDrop ? `Drop-off ${index + 1}` : 'Drop-off'}
+              value={stop.place.name}
+              phone={stop.phone}
+            />
+          </Fragment>
+        ))}
       </Card>
       </Animated.View>
 
@@ -166,7 +199,7 @@ export function OrderReviewScreen({ navigation }: Props) {
         <View style={styles.totalDivider} />
 
         <View style={styles.metaRow}>
-          <Text style={styles.metaLabel}>Distance</Text>
+          <Text style={styles.metaLabel}>{multiDrop ? `Distance (${stops.length} drop-offs)` : 'Distance'}</Text>
           <Text style={styles.metaValue}>{(quote?.distanceKm ?? 0).toFixed(1)} km</Text>
         </View>
         <View style={styles.metaRow}>

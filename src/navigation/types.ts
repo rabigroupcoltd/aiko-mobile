@@ -18,8 +18,11 @@ export type OnboardingStackParamList = {
 
 export type PassengerStackParamList = {
   [ROUTES.PASSENGER_HOME]: undefined;
-  /** Drag the map under a pin to set the pickup or drop-off. */
-  [ROUTES.MAP_PICKER]: { target: 'pickup' | 'dropoff' };
+  /**
+   * Drag the map under a pin to set the pickup or a drop-off. `index` picks
+   * which drop-off on a multi-drop booking (0 = the first, the default).
+   */
+  [ROUTES.MAP_PICKER]: { target: 'pickup' | 'dropoff'; index?: number };
   [ROUTES.ORDER_REVIEW]: undefined;
   [ROUTES.MATCHING]: { pickup: Place; dropoff: Place; vehicleType: VehicleType };
   [ROUTES.RIDER_FOUND]: { orderId: string };

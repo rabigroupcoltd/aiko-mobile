@@ -1,5 +1,5 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Linking, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeInUp, LinearTransition } from 'react-native-reanimated';
 
@@ -28,6 +28,7 @@ import { useBookingStore } from '@/store/bookingStore';
 import { makeStyles, spacing, useTheme } from '@/theme';
 import type { Place } from '@/types/models';
 import showToast from '@/utils/toast';
+import { dropoffProgress, isMultiDrop, pendingDropoffs } from '@/utils/multiDrop';
 
 type Props = NativeStackScreenProps<PassengerStackParamList, typeof ROUTES.RIDER_FOUND>;
 
@@ -192,6 +193,12 @@ export function RiderFoundScreen({ navigation, route }: Props) {
 
   const onTheWayToDropoff =
     status === 'PICKED_UP' || status === 'IN_TRANSIT' || status === 'IN_PROGRESS';
+
+  // Multi-drop: every stop, with the ones already handed over ticked off.
+  const multiDrop = isMultiDrop(order);
+  const stops = order?.dropoffs ?? [];
+  const progress = order ? dropoffProgress(order) : { delivered: 0, total: 0 };
+  const nextStop = multiDrop && order ? (pendingDropoffs(order)[0] ?? null) : null;
 
   const { data: eta, refetch: refetchEta } = useGetOrderEtaManager({
     id: orderId,
@@ -385,7 +392,9 @@ export function RiderFoundScreen({ navigation, route }: Props) {
           </Animated.Text>
           <Animated.Text entering={FadeInUp.delay(350)} style={styles.heroBody}>
             {delivered
-              ? `Your package reached ${order.dropoffLocation}. Thanks for sending with Aiko.`
+              ? multiDrop
+                ? `All ${progress.total} drop-offs are done. Thanks for sending with Aiko.`
+                : `Your package reached ${order.dropoffLocation}. Thanks for sending with Aiko.`
               : 'Your rider has accepted and is heading to your pickup.'}
           </Animated.Text>
         </Animated.View>
@@ -423,7 +432,11 @@ export function RiderFoundScreen({ navigation, route }: Props) {
         <Card style={styles.etaCard}>
           <View style={styles.etaRow}>
             <Text style={styles.etaLabel}>
-              {order.pickedUpAt ? 'Arrives at drop-off in' : 'Reaches your pickup in'}
+              {order.pickedUpAt
+                ? multiDrop
+                  ? `Last drop-off in (${progress.delivered} of ${progress.total} done)`
+                  : 'Arrives at drop-off in'
+                : 'Reaches your pickup in'}
             </Text>
             <Text style={styles.etaValue}>
               {(order.pickedUpAt ? eta.deliveryMinutes : eta.pickupMinutes) ?? '—'} min
@@ -441,6 +454,12 @@ export function RiderFoundScreen({ navigation, route }: Props) {
       <MapPanel
         pickup={toPlace(order, 'pickup')}
         dropoff={toPlace(order, 'dropoff')}
+        waypoints={
+          multiDrop
+            ? stops.slice(0, -1).map((d) => ({ lat: d.lat, lng: d.lng, delivered: d.status === 'DELIVERED' }))
+            : undefined
+        }
+        driverTargetPoint={onTheWayToDropoff && nextStop ? nextStop : null}
         driver={finished ? null : driverPosition}
         driverTarget={onTheWayToDropoff ? 'dropoff' : 'pickup'}
         driverLabel={
@@ -509,12 +528,27 @@ export function RiderFoundScreen({ navigation, route }: Props) {
           label="Pickup"
           value={order.pickupLocation}
         />
-        <View style={styles.legConnector} />
-        <TripLeg
-          dotColor={colors.danger}
-          label="Drop-off"
-          value={order.dropoffLocation}
-        />
+        {multiDrop ? (
+          stops.map((stop) => (
+            <Fragment key={stop.id}>
+              <View style={styles.legConnector} />
+              <TripLeg
+                dotColor={stop.status === 'DELIVERED' ? colors.primary : colors.danger}
+                label={`Drop-off ${stop.sequence}${stop.status === 'DELIVERED' ? ' · delivered ✓' : nextStop?.id === stop.id && onTheWayToDropoff ? ' · next' : ''}`}
+                value={stop.location}
+              />
+            </Fragment>
+          ))
+        ) : (
+          <>
+            <View style={styles.legConnector} />
+            <TripLeg
+              dotColor={colors.danger}
+              label="Drop-off"
+              value={order.dropoffLocation}
+            />
+          </>
+        )}
 
         <View style={styles.tripMeta}>
           <Text style={styles.tripMetaText}>{order.distanceKm.toFixed(1)} km</Text>

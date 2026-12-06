@@ -44,6 +44,8 @@ export interface FareEstimatePayload {
   pickupLng: number;
   dropoffLat: number;
   dropoffLng: number;
+  /** Multi-drop only: every drop-off in delivery order (2-3). dropoffLat/Lng = the last one. */
+  dropoffs?: { lat: number; lng: number }[];
 }
 
 export type FareEstimateAllPayload = FareEstimatePayload;

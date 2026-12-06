@@ -9,7 +9,13 @@ import { Icon } from '@/components/ui';
 import { MINNA_CENTER } from '@/config/env';
 import { useCurrentLocation } from '@/hooks/useCurrentLocation';
 import { useGlidingPosition } from '@/hooks/useGlidingPosition';
-import { trimRouteTo, useLineFeature, useRoadRoute, useRouteAnchor } from '@/hooks/useRoadRoute';
+import {
+  trimRouteTo,
+  useLineFeature,
+  useRoadRoute,
+  useRouteAnchor,
+  type RoadRoute,
+} from '@/hooks/useRoadRoute';
 import { useLandmarks } from '@/modules/addresses/mapPlacesController';
 import { green, makeStyles, radius, useTheme } from '@/theme';
 import type { Place } from '@/types/models';
@@ -21,7 +27,12 @@ const PADDING = { top: 60, right: 60, bottom: 60, left: 60 };
 
 interface MapPanelProps {
   pickup?: Place | null;
+  /** The final drop-off. */
   dropoff?: Place | null;
+  /** Multi-drop: the drop-offs before the final one, in order (at most 2). */
+  waypoints?: { lat: number; lng: number; delivered?: boolean }[];
+  /** Where the rider is heading when it is neither the pickup nor the final drop-off. */
+  driverTargetPoint?: { lat: number; lng: number } | null;
   style?: ViewStyle;
   showRoute?: boolean;
   driver?: { lat: number; lng: number; heading?: number } | null;
@@ -64,6 +75,8 @@ function cameraFor(points: LngLat[], here?: LngLat | null): CameraStop {
 export function MapPanel({
   pickup,
   dropoff,
+  waypoints,
+  driverTargetPoint,
   style,
   showRoute = true,
   driver,
@@ -83,13 +96,28 @@ export function MapPanel({
     showLandmarks,
   );
 
-  const target = driverTarget === 'dropoff' ? dropoff : pickup;
+  const target = driverTargetPoint ?? (driverTarget === 'dropoff' ? dropoff : pickup);
   // Pings arrive every few seconds; glide between them so the rider moves.
   const { point: rider, heading } = useGlidingPosition(driver ?? null);
 
   // Real road routes (OpenStreetMap). The rider's route is re-fetched only
   // after they have moved a fair way, then trimmed to start at the bike.
-  const tripRoute = useRoadRoute(showRoute ? pickup : null, showRoute ? dropoff : null);
+  // One leg per stop: pickup → drop-off 1 → 2 → 3 (fixed hook count; unused legs stay idle).
+  const points = showRoute && pickup && dropoff ? [pickup, ...(waypoints ?? []).slice(0, 2), dropoff] : [];
+  const leg1 = useRoadRoute(points[0], points[1]);
+  const leg2 = useRoadRoute(points[1], points[2]);
+  const leg3 = useRoadRoute(points[2], points[3]);
+  const tripRoute = useMemo<RoadRoute | null>(() => {
+    const legs = [leg1, leg2, leg3].slice(0, Math.max(0, points.length - 1));
+    if (legs.length === 0 || legs.some((leg) => !leg)) return legs[0] ?? null;
+    if (legs.length === 1) return legs[0];
+    return {
+      coordinates: legs.flatMap((leg) => leg!.coordinates),
+      distanceKm: legs.reduce((sum, leg) => sum + leg!.distanceKm, 0),
+      durationMins: legs.reduce((sum, leg) => sum + leg!.durationMins, 0),
+      source: legs.some((leg) => leg!.source === 'estimate') ? 'estimate' : 'osrm',
+    };
+  }, [leg1, leg2, leg3, points.length]);
   const riderAnchor = useRouteAnchor(driver ?? null);
   const approachRoute = useRoadRoute(riderAnchor, target);
 
@@ -106,7 +134,7 @@ export function MapPanel({
     () =>
       cameraFor(
         [
-          ...[pickup, dropoff, driver].filter(Boolean).map((p) => toLngLat(p!)),
+          ...[pickup, ...(waypoints ?? []), dropoff, driver].filter(Boolean).map((p) => toLngLat(p!)),
           ...(tripRoute?.coordinates ?? []),
           ...(approachRoute?.coordinates ?? []),
         ],
@@ -118,6 +146,7 @@ export function MapPanel({
       pickup?.lng,
       dropoff?.lat,
       dropoff?.lng,
+      waypoints?.map((w) => `${w.lat},${w.lng}`).join('|'),
       driver?.lat,
       driver?.lng,
       tripRoute,
@@ -169,6 +198,14 @@ export function MapPanel({
             <View style={[styles.pin, styles.pinPickup]} />
           </Marker>
         ) : null}
+
+        {waypoints?.map((point, index) => (
+          <Marker key={`stop-${index}`} id={`stop-${index}`} lngLat={toLngLat(point)} anchor="center">
+            <View style={[styles.stopPin, point.delivered && styles.stopPinDone]}>
+              <Text style={styles.stopPinText}>{point.delivered ? '✓' : index + 1}</Text>
+            </View>
+          </Marker>
+        ))}
 
         {dropoff ? (
           <Marker id="dropoff" lngLat={toLngLat(dropoff)} anchor="bottom">
@@ -249,6 +286,18 @@ const useStyles = makeStyles(({ colors }) => ({
   pin: { width: 18, height: 18, borderRadius: 9, borderWidth: 4, backgroundColor: '#FFFFFF' },
   pinPickup: { borderColor: colors.primary },
   dropoff: { alignItems: 'center' },
+  stopPin: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: green[900],
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  stopPinDone: { backgroundColor: colors.primary },
+  stopPinText: { fontSize: 11, fontWeight: '800', color: '#FFFFFF' },
   driverPin: { alignItems: 'center' },
   label: {
     maxWidth: 180,

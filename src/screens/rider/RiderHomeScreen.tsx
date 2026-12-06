@@ -35,6 +35,7 @@ import {
   useGetMyDriverProfileManager,
 } from '@/modules/drivers/driversController';
 import {
+  DeliverDropoffManager,
   UpdateOrderStatusManager,
   useGetUnreadCountsManager,
 } from '@/modules/orders/ordersController';
@@ -107,7 +108,9 @@ export function RiderHomeScreen({ navigation }: Props) {
   const { skipOrder } = SkipOrderManager();
   const { releaseOrder } = ReleaseOrderManager();
   const [releasing, setReleasing] = useState<string | null>(null);
-  const { updateOrderStatus, isLoading: advancing } = UpdateOrderStatusManager();
+  const { updateOrderStatus, isLoading: statusLoading } = UpdateOrderStatusManager();
+  const { deliverDropoff, isLoading: dropoffLoading } = DeliverDropoffManager();
+  const advancing = statusLoading || dropoffLoading;
 
   const {
     coords,
@@ -302,6 +305,25 @@ export function RiderHomeScreen({ navigation }: Props) {
     [activeOrders, updateOrderStatus, refetchActive, refetchAnalytics, refetchGrid],
   );
 
+  // Multi-drop: one stop handed over. The last one finishes the order.
+  const deliverAtStop = useCallback(
+    async (orderId: string, dropoffId: string) => {
+      const earnings = activeOrders.find((o) => o.id === orderId)?.driverEarnings ?? null;
+      try {
+        const updated = await deliverDropoff({ orderId, dropoffId });
+        const finished = updated?.status === 'DELIVERED';
+        if (finished) setCelebrating(earnings ?? 0);
+        else showToast.success('Drop-off done. On to the next stop.');
+        await Promise.all([refetchActive(), refetchAnalytics()]);
+        if (finished) void refetchGrid();
+      } catch (e: any) {
+        haptics.error();
+        showToast.error(e?.message ?? "Couldn't update the drop-off. Try again.");
+      }
+    },
+    [activeOrders, deliverDropoff, refetchActive, refetchAnalytics, refetchGrid],
+  );
+
   const navigateTo = useCallback((lat: number, lng: number, label: string) => {
     const query = encodeURIComponent(label);
     void Linking.openURL(`geo:${lat},${lng}?q=${lat},${lng}(${query})`).catch(() =>
@@ -455,6 +477,7 @@ export function RiderHomeScreen({ navigation }: Props) {
           route={active?.route}
           advancing={advancing}
           onAdvance={advanceOrder}
+          onDeliverDropoff={(orderId, dropoffId) => void deliverAtStop(orderId, dropoffId)}
           onNavigate={navigateTo}
           onChat={(orderId, title) => navigation.navigate(ROUTES.ORDER_CHAT, { orderId, title })}
           unreadByOrder={unread?.counts ?? {}}
@@ -549,6 +572,7 @@ function ActiveTab({
   route,
   advancing,
   onAdvance,
+  onDeliverDropoff,
   onNavigate,
   onChat,
   unreadByOrder,
@@ -560,6 +584,7 @@ function ActiveTab({
   route: RoutePlan | null | undefined;
   advancing: boolean;
   onAdvance: (orderId: string, status: OrderStatus) => void;
+  onDeliverDropoff: (orderId: string, dropoffId: string) => void;
   onNavigate: (lat: number, lng: number, label: string) => void;
   onChat: (orderId: string, title: string) => void;
   unreadByOrder: Record<string, number>;
@@ -596,6 +621,8 @@ function ActiveTab({
             order={order}
             advancing={advancing}
             onAdvance={(status) => onAdvance(order.id, status)}
+            onDeliverDropoff={(dropoffId) => onDeliverDropoff(order.id, dropoffId)}
+            onNavigateTo={onNavigate}
             onNavigate={() =>
               order.pickedUpAt
                 ? onNavigate(order.dropoffLat, order.dropoffLng, order.dropoffLocation)

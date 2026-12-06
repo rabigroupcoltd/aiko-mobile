@@ -56,12 +56,18 @@ export const useGetPricingRuleManager = ({
   });
 };
 
+/** Multi-drop stops as part of a query key (stable across renders). */
+function stopsKey(dropoffs?: { lat: number; lng: number }[]): string {
+  return dropoffs?.map((d) => `${d.lat.toFixed(6)},${d.lng.toFixed(6)}`).join('|') ?? '';
+}
+
 export const useGetFareEstimateManager = ({
   vehicleType,
   pickupLat,
   pickupLng,
   dropoffLat,
   dropoffLng,
+  dropoffs,
   enabled = true,
 }: Partial<FareEstimatePayload> & QueryOptions) => {
   const hasRoute =
@@ -71,7 +77,7 @@ export const useGetFareEstimateManager = ({
     dropoffLng !== undefined;
 
   return useQuery({
-    queryKey: [PRICING_QUERY_KEY, 'estimate', vehicleType, pickupLat, pickupLng, dropoffLat, dropoffLng],
+    queryKey: [PRICING_QUERY_KEY, 'estimate', vehicleType, pickupLat, pickupLng, dropoffLat, dropoffLng, stopsKey(dropoffs)],
     queryFn: async () => {
       try {
         const response = await AxiosWithToken.post<ApiResponse<FareQuote>>('/pricing/estimate', {
@@ -80,6 +86,7 @@ export const useGetFareEstimateManager = ({
           pickupLng,
           dropoffLat,
           dropoffLng,
+          dropoffs,
         });
         return response.data.data;
       } catch (error) {
@@ -96,6 +103,7 @@ export const useGetAllFareEstimatesManager = ({
   pickupLng,
   dropoffLat,
   dropoffLng,
+  dropoffs,
   enabled = true,
 }: Partial<FareEstimateAllPayload> & QueryOptions) => {
   const hasRoute =
@@ -105,12 +113,12 @@ export const useGetAllFareEstimatesManager = ({
     dropoffLng !== undefined;
 
   return useQuery({
-    queryKey: [PRICING_QUERY_KEY, 'estimate-all', pickupLat, pickupLng, dropoffLat, dropoffLng],
+    queryKey: [PRICING_QUERY_KEY, 'estimate-all', pickupLat, pickupLng, dropoffLat, dropoffLng, stopsKey(dropoffs)],
     queryFn: async () => {
       try {
         const response = await AxiosWithToken.post<ApiResponse<FareQuote[]>>(
           '/pricing/estimate/all',
-          { vehicleType, pickupLat, pickupLng, dropoffLat, dropoffLng },
+          { vehicleType, pickupLat, pickupLng, dropoffLat, dropoffLng, dropoffs },
         );
         return response.data.data;
       } catch (error) {

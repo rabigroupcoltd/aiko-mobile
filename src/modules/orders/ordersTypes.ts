@@ -56,6 +56,12 @@ export interface Order extends TripRoute {
   updatedAt: string;
   user: ContactUser;
   driver: OrderDriver | null;
+  /**
+   * Multi-drop orders: every drop-off in delivery order (2-3). Empty or missing
+   * for a single drop-off. On multi-drop orders dropoffLocation joins all the
+   * stop names ("A → B → C") and dropoffLat/Lng is the last stop.
+   */
+  dropoffs?: OrderDropoff[];
 }
 
 export interface OrderEta {
@@ -83,12 +89,26 @@ export interface RideRating {
   createdAt: string;
 }
 
+/** One stop of a multi-drop order (one pickup, 2-3 drop-offs). */
+export interface OrderDropoff {
+  id: string;
+  sequence: number;
+  location: string;
+  lat: number;
+  lng: number;
+  phone: string | null;
+  status: 'PENDING' | 'DELIVERED';
+  deliveredAt: string | null;
+}
+
 export interface CreateOrderPayload extends TripRoute {
   vehicleType: VehicleType;
   paymentMethod: PaymentMethod;
   description?: string;
   pickupPhone?: string;
   dropoffPhone?: string;
+  /** Multi-drop only: 2-3 drop-offs in delivery order. */
+  dropoffs?: { location: string; lat: number; lng: number; phone?: string }[];
   dispatch?: boolean;
   rideRequestId?: string;
 }
@@ -152,6 +172,16 @@ export interface TrackedOrder {
   currency: string;
   pickup: { name: string; lat: number; lng: number };
   dropoff: { name: string; lat: number; lng: number };
+  /** Multi-drop orders only; empty (or missing on older servers) for one drop-off. */
+  dropoffs?: {
+    id: string;
+    sequence: number;
+    name: string;
+    lat: number;
+    lng: number;
+    status: 'PENDING' | 'DELIVERED';
+    deliveredAt: string | null;
+  }[];
   createdAt: string;
   driver: {
     driverId: string;
