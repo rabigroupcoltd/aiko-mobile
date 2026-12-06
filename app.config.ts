@@ -144,6 +144,8 @@ const config: ExpoConfig = {
       },
     ],
     '@react-native-community/datetimepicker',
+    // "by NurIQ Solutions" at the bottom of the Android 12+ launch screen.
+    './plugins/withSplashBranding',
   ],
 };
 
