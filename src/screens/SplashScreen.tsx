@@ -33,9 +33,9 @@ export function SplashScreen() {
       <Animated.View
         style={[styles.credit, { bottom: insets.bottom + spacing.xl, opacity: enter }]}
         accessible
-        accessibilityLabel="Powered by NurIQ">
-        <Text style={styles.creditBy}>Powered by</Text>
-        <Text style={styles.creditName}>NurIQ</Text>
+        accessibilityLabel="Aiko by NurIQ Solutions">
+        <Text style={styles.creditBy}>by</Text>
+        <Text style={styles.creditName}>NurIQ Solutions</Text>
       </Animated.View>
     </View>
   );
