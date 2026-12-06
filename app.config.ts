@@ -5,6 +5,12 @@ const notifeeMavenRepo = require
   .replace(/[\\/]package\.json$/, '/android/libs')
   .replace(/\\/g, '/');
 
+// Google Maps SDK keys for the "Choose on map" satellite view. Restrict each
+// one in Google Cloud to its app (Android package + SHA-1s / iOS bundle ID).
+// Builds without a key fall back to the free street map.
+const GOOGLE_MAPS_ANDROID_API_KEY = process.env.GOOGLE_MAPS_ANDROID_API_KEY || undefined;
+const GOOGLE_MAPS_IOS_API_KEY = process.env.GOOGLE_MAPS_IOS_API_KEY || undefined;
+
 const config: ExpoConfig = {
   name: 'Aiko',
   slug: 'Aiko',
@@ -63,6 +69,11 @@ const config: ExpoConfig = {
   extra: {
     eas: {
       projectId: '4c6c28f1-6fbc-4f6c-a719-d26d5b627cfa',
+    },
+    // Which builds may use Google maps (read by src/components/booking/pickerMap).
+    googleMaps: {
+      android: Boolean(GOOGLE_MAPS_ANDROID_API_KEY),
+      ios: Boolean(GOOGLE_MAPS_IOS_API_KEY),
     },
   },
 
@@ -125,6 +136,13 @@ const config: ExpoConfig = {
       },
     ],
     '@maplibre/maplibre-react-native',
+    [
+      'react-native-maps',
+      {
+        androidGoogleMapsApiKey: GOOGLE_MAPS_ANDROID_API_KEY,
+        iosGoogleMapsApiKey: GOOGLE_MAPS_IOS_API_KEY,
+      },
+    ],
     '@react-native-community/datetimepicker',
   ],
 };

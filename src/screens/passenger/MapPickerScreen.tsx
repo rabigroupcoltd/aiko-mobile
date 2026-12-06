@@ -1,10 +1,3 @@
-import {
-  Camera,
-  Map,
-  UserLocation,
-  type CameraRef,
-  type ViewStateChangeEvent,
-} from '@maplibre/maplibre-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -15,12 +8,12 @@ import {
   Text,
   TextInput,
   View,
-  type NativeSyntheticEvent,
 } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { LandmarksLayer } from '@/components/booking/LandmarksLayer';
+import { PickerMap } from '@/components/booking/pickerMap/PickerMap';
+import type { LatLng, PickerMapHandle } from '@/components/booking/pickerMap/types';
 import { PressableScale } from '@/components/motion';
 import { Button, Icon } from '@/components/ui';
 import { MINNA_CENTER } from '@/config/env';
@@ -42,24 +35,28 @@ type Props = NativeStackScreenProps<PassengerStackParamList, typeof ROUTES.MAP_P
 
 const log = createLogger('mapPicker');
 
-const STYLE_LIGHT = 'https://tiles.openfreemap.org/styles/liberty';
-const STYLE_DARK = 'https://tiles.openfreemap.org/styles/dark';
-const PICK_ZOOM = 17;
+/** Close enough to pick out single houses; pinch in further to see roofs. */
+const PICK_ZOOM = 18;
 /** Wait for the map to settle before naming the spot under the pin. */
 const SETTLE_MS = 350;
 
 type LookupState = 'moving' | 'loading' | 'ready' | 'error';
 
 /**
- * Drag the map under a fixed pin; the spot is named automatically. The name is
- * editable — where the map has no names, "Blue gate opposite the mosque"
- * is what gets a rider to the door.
+ * Drag the map under a fixed pin; the spot is named automatically. The map
+ * opens on Google satellite photos: where houses have no numbers, people find
+ * their own roof and drop the pin on it. The name is editable — "Blue gate
+ * opposite the mosque" is what gets a rider to the door.
  */
 export function MapPickerScreen({ navigation, route }: Props) {
   const { target } = route.params;
   const styles = useStyles();
   const { colors } = useTheme();
-  const cameraRef = useRef<CameraRef>(null);
+  const mapRef = useRef<PickerMapHandle>(null);
+  const insets = useSafeAreaInsets();
+  const [sheetHeight, setSheetHeight] = useState(0);
+  const [satellite, setSatellite] = useState(true);
+  const [canSatellite, setCanSatellite] = useState(false);
 
   const existing = useBookingStore((s) => (target === 'pickup' ? s.pickup : s.dropoff));
   const setPickup = useBookingStore((s) => s.setPickup);
@@ -89,7 +86,11 @@ export function MapPickerScreen({ navigation, route }: Props) {
   useEffect(() => {
     if (centredOnUser.current || !here.coords) return;
     centredOnUser.current = true;
-    cameraRef.current?.easeTo({ center: [here.coords.lng, here.coords.lat], zoom: PICK_ZOOM, duration: 600 });
+    mapRef.current?.flyTo(here.coords.lat, here.coords.lng, PICK_ZOOM);
+    // A code-driven move is not reported as a move; name the new spot here.
+    setCenter(here.coords);
+    void resolve(here.coords.lat, here.coords.lng);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [here.coords]);
 
   const resolve = useCallback(async (lat: number, lng: number) => {
@@ -127,21 +128,16 @@ export function MapPickerScreen({ navigation, route }: Props) {
   const pinStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -lift.value * 14 }] }));
   const shadowStyle = useAnimatedStyle(() => ({ opacity: 0.35 - lift.value * 0.2, transform: [{ scale: 1 - lift.value * 0.3 }] }));
 
-  const onMoveStart = useCallback(
-    (event: NativeSyntheticEvent<ViewStateChangeEvent>) => {
-      if (!event.nativeEvent.userInteraction) return;
-      requestId.current += 1;
-      setLookup('moving');
-      setNameEdited(false);
-      lift.value = withTiming(1, { duration: 120 });
-    },
-    [lift],
-  );
+  const onMoveStart = useCallback(() => {
+    requestId.current += 1;
+    setLookup('moving');
+    setNameEdited(false);
+    lift.value = withTiming(1, { duration: 120 });
+  }, [lift]);
 
   const onMoveEnd = useCallback(
-    (event: NativeSyntheticEvent<ViewStateChangeEvent>) => {
+    ({ lat, lng }: LatLng) => {
       lift.value = withSpring(0, { damping: 12, stiffness: 220 });
-      const [lng, lat] = event.nativeEvent.center;
       setCenter({ lat, lng });
       if (settleTimer.current) clearTimeout(settleTimer.current);
       settleTimer.current = setTimeout(() => void resolve(lat, lng), SETTLE_MS);
@@ -156,8 +152,8 @@ export function MapPickerScreen({ navigation, route }: Props) {
   const goToMe = useCallback(async () => {
     const me = await here.locate();
     if (!me) return;
-    cameraRef.current?.easeTo({ center: [me.lng, me.lat], zoom: PICK_ZOOM, duration: 600 });
-    // A programmatic move has no userInteraction flag; name the new spot here.
+    mapRef.current?.flyTo(me.lat, me.lng, PICK_ZOOM);
+    // A code-driven move is not reported as a move; name the new spot here.
     setCenter(me);
     void resolve(me.lat, me.lng);
   }, [here, resolve]);
@@ -185,26 +181,50 @@ export function MapPickerScreen({ navigation, route }: Props) {
 
   return (
     <View style={styles.container}>
-      <Map
-        style={StyleSheet.absoluteFill}
-        mapStyle={colors.isDark ? STYLE_DARK : STYLE_LIGHT}
-        logo={false}
-        attribution
-        attributionPosition={{ top: 70, right: 8 }}
-        compass={false}
-        onRegionWillChange={onMoveStart}
-        onRegionDidChange={onMoveEnd}>
-        <Camera ref={cameraRef} initialViewState={{ center: [start.lng, start.lat], zoom: PICK_ZOOM }} />
-        {landmarks ? <LandmarksLayer landmarks={landmarks} color={colors.primary} dark={colors.isDark} /> : null}
-        {here.status === 'granted' ? <UserLocation animated accuracy /> : null}
-      </Map>
+      {/* The map stops above the details card, so the pin (the centre of the
+          visible map) is never hidden and the map's logo stays in view. */}
+      <View style={[styles.mapArea, { bottom: sheetHeight ? sheetHeight + insets.bottom : 0 }]}>
+        <PickerMap
+          ref={mapRef}
+          initial={start}
+          zoom={PICK_ZOOM}
+          satellite={satellite}
+          user={here.status === 'granted' ? here.coords : null}
+          landmarks={landmarks}
+          dark={colors.isDark}
+          accent={colors.primary}
+          onMoveStart={onMoveStart}
+          onMoveEnd={onMoveEnd}
+          onReady={({ satellite: supported }) => setCanSatellite(supported)}
+        />
 
-      {/* The pin sits on the exact map centre: its tip is the chosen point. */}
-      <View pointerEvents="none" style={styles.pinLayer}>
-        <Animated.View style={[styles.pinShadow, shadowStyle]} />
-        <Animated.View style={[styles.pin, pinStyle]}>
-          <Icon name="map-pin" size={44} color={isPickup ? colors.primary : green[900]} strokeWidth={2.2} />
-        </Animated.View>
+        {/* The pin's tip is the exact centre of the map: the chosen point. */}
+        <View pointerEvents="none" style={styles.pinLayer}>
+          <Animated.View style={[styles.pinShadow, shadowStyle]} />
+          <Animated.View style={[styles.pin, pinStyle]}>
+            <Icon name="map-pin" size={44} color={isPickup ? colors.primary : green[900]} strokeWidth={2.2} />
+          </Animated.View>
+        </View>
+
+        <View style={styles.mapButtons} pointerEvents="box-none">
+          {canSatellite ? (
+            <PressableScale
+              onPress={() => setSatellite((on) => !on)}
+              accessibilityRole="button"
+              accessibilityLabel={satellite ? 'Show street map' : 'Show satellite view'}
+              style={styles.typeButton}>
+              <Icon name="layers" size={18} color={colors.primary} strokeWidth={2.4} />
+              <Text style={styles.typeText}>{satellite ? 'Map' : 'Satellite'}</Text>
+            </PressableScale>
+          ) : null}
+          <PressableScale
+            onPress={() => void goToMe()}
+            accessibilityRole="button"
+            accessibilityLabel="Go to my location"
+            style={styles.roundButton}>
+            <Icon name="crosshair" size={20} color={colors.primary} strokeWidth={2.4} />
+          </PressableScale>
+        </View>
       </View>
 
       <SafeAreaView style={styles.chrome} edges={['top', 'bottom']} pointerEvents="box-none">
@@ -222,19 +242,15 @@ export function MapPickerScreen({ navigation, route }: Props) {
           <View style={styles.roundSpacer} />
         </View>
 
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <View style={styles.locateRow}>
-            <PressableScale
-              onPress={() => void goToMe()}
-              accessibilityRole="button"
-              accessibilityLabel="Go to my location"
-              style={styles.roundButton}>
-              <Icon name="crosshair" size={20} color={colors.primary} strokeWidth={2.4} />
-            </PressableScale>
-          </View>
-
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          onLayout={(event) => setSheetHeight(Math.round(event.nativeEvent.layout.height))}>
           <View style={styles.sheet}>
-            <Text style={styles.hint}>Move the map to put the pin on the exact spot.</Text>
+            <Text style={styles.hint}>
+              {canSatellite && satellite
+                ? 'Zoom in, find your roof or gate, and move the map to put the pin on it.'
+                : 'Move the map to put the pin on the exact spot.'}
+            </Text>
 
             <View style={styles.placeRow}>
               <View style={[styles.dot, { backgroundColor: isPickup ? colors.primary : colors.danger }]} />
@@ -280,8 +296,9 @@ export function MapPickerScreen({ navigation, route }: Props) {
 
 const useStyles = makeStyles(({ colors, type }) => ({
   container: { flex: 1, backgroundColor: colors.surfaceAlt },
+  mapArea: { position: 'absolute', top: 0, left: 0, right: 0 },
   pinLayer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-  // The map fills the screen, so its centre is the screen centre. The pin
+  // The pin layer covers the map, so its centre is the map's centre. The pin
   // icon is 44 px and its tip is ~40 px down: offset so the tip, not the
   // middle of the icon, marks the chosen point.
   pin: { position: 'absolute', left: '50%', top: '50%', marginLeft: -22, marginTop: -40 },
@@ -314,6 +331,24 @@ const useStyles = makeStyles(({ colors, type }) => ({
     ...shadows.sm,
   },
   roundSpacer: { width: 44 },
+  mapButtons: {
+    position: 'absolute',
+    right: spacing.base,
+    bottom: spacing.xl,
+    alignItems: 'flex-end',
+    gap: spacing.sm,
+  },
+  typeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    height: 40,
+    paddingHorizontal: spacing.md,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
+    ...shadows.sm,
+  },
+  typeText: { ...type.label, color: colors.primary },
   titlePill: {
     paddingHorizontal: spacing.base,
     paddingVertical: spacing.sm,
@@ -322,7 +357,6 @@ const useStyles = makeStyles(({ colors, type }) => ({
     ...shadows.sm,
   },
   titleText: { ...type.label },
-  locateRow: { alignItems: 'flex-end', paddingHorizontal: spacing.base, marginBottom: spacing.sm },
   sheet: {
     marginHorizontal: spacing.sm,
     marginBottom: spacing.sm,
