@@ -27,7 +27,7 @@ export function RouteTimeline({
 
       {route.stops.map((stop, index) => (
         <Stop
-          key={`${stop.orderId}-${stop.kind}`}
+          key={`${stop.orderId}-${stop.kind}-${stop.dropoffId ?? ''}`}
           stop={stop}
           last={index === route.stops.length - 1}
           onPress={onStopPress ? () => onStopPress(stop) : undefined}
@@ -71,7 +71,12 @@ function Stop({
 
       <View style={styles.body}>
         <Text style={styles.kind}>
-          {isPickup ? 'Pick up' : 'Drop off'} · {orderReference({ id: stop.orderId, code: stop.code })}
+          {isPickup
+            ? 'Pick up'
+            : stop.dropoffCount
+              ? `Drop off ${stop.dropoffNumber} of ${stop.dropoffCount}`
+              : 'Drop off'}{' '}
+          · {orderReference({ id: stop.orderId, code: stop.code })}
         </Text>
         <Text style={styles.address} numberOfLines={2}>
           {stop.address}

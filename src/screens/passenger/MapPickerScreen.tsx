@@ -49,7 +49,7 @@ type LookupState = 'moving' | 'loading' | 'ready' | 'error';
  * opposite the mosque" is what gets a rider to the door.
  */
 export function MapPickerScreen({ navigation, route }: Props) {
-  const { target } = route.params;
+  const { target, index: dropoffIndex = 0 } = route.params;
   const styles = useStyles();
   const { colors } = useTheme();
   const mapRef = useRef<PickerMapHandle>(null);
@@ -58,9 +58,16 @@ export function MapPickerScreen({ navigation, route }: Props) {
   const [satellite, setSatellite] = useState(true);
   const [canSatellite, setCanSatellite] = useState(false);
 
-  const existing = useBookingStore((s) => (target === 'pickup' ? s.pickup : s.dropoff));
+  const existing = useBookingStore((s) =>
+    target === 'pickup'
+      ? s.pickup
+      : dropoffIndex === 0
+        ? s.dropoff
+        : (s.extraDropoffs[dropoffIndex - 1]?.place ?? null),
+  );
   const setPickup = useBookingStore((s) => s.setPickup);
-  const setDropoff = useBookingStore((s) => s.setDropoff);
+  const setDropoffAt = useBookingStore((s) => s.setDropoffAt);
+  const multiDrop = useBookingStore((s) => s.extraDropoffs.length > 0);
   const { createAddress } = CreateAddressManager();
 
   const here = useCurrentLocation({ prompt: true });
@@ -162,7 +169,7 @@ export function MapPickerScreen({ navigation, route }: Props) {
     if (!pin) return;
     const place = placeFromPin(pin, name);
     if (target === 'pickup') setPickup(place);
-    else setDropoff(place);
+    else setDropoffAt(dropoffIndex, place);
 
     // Saved to the user's own places only: no placeId, so a personal name
     // like "my gate" never becomes a public landmark.
@@ -174,7 +181,7 @@ export function MapPickerScreen({ navigation, route }: Props) {
     }).catch(() => undefined);
 
     navigation.goBack();
-  }, [createAddress, name, navigation, pin, setDropoff, setPickup, target]);
+  }, [createAddress, dropoffIndex, name, navigation, pin, setDropoffAt, setPickup, target]);
 
   const isPickup = target === 'pickup';
   const busy = lookup === 'moving' || lookup === 'loading';
@@ -237,7 +244,9 @@ export function MapPickerScreen({ navigation, route }: Props) {
             <Icon name="chevron-left" size={24} color={colors.text} strokeWidth={2.4} />
           </PressableScale>
           <View style={styles.titlePill}>
-            <Text style={styles.titleText}>{isPickup ? 'Set pickup point' : 'Set drop-off point'}</Text>
+            <Text style={styles.titleText}>
+              {isPickup ? 'Set pickup point' : multiDrop ? `Set drop-off ${dropoffIndex + 1}` : 'Set drop-off point'}
+            </Text>
           </View>
           <View style={styles.roundSpacer} />
         </View>

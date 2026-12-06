@@ -148,9 +148,12 @@ export function TrackOrdersScreen({ navigation, route }: Props) {
   // The selected order's road route: from its rider to where they are heading,
   // or the whole trip before a rider is moving. Re-routed only after the rider
   // has moved a fair way, and trimmed so it starts at the bike.
+  // Multi-drop: the rider heads to the next stop not yet delivered.
+  const selectedStops = selected?.dropoffs && selected.dropoffs.length > 1 ? selected.dropoffs : [];
+  const nextStop = selectedStops.find((d) => d.status !== 'DELIVERED') ?? null;
   const headingTo = selected
     ? HEADING_TO_DROPOFF.includes(selected.status)
-      ? selected.dropoff
+      ? (nextStop ?? selected.dropoff)
       : selected.pickup
     : null;
   const anchor = useRouteAnchor(selectedPosition, selectedId);
@@ -225,6 +228,13 @@ export function TrackOrdersScreen({ navigation, route }: Props) {
             <Marker id="sel-pickup" lngLat={toLngLat(selected.pickup)} anchor="center">
               <View style={styles.pickupDot} />
             </Marker>
+            {selectedStops.slice(0, -1).map((stop) => (
+              <Marker key={stop.id} id={`sel-stop-${stop.id}`} lngLat={toLngLat(stop)} anchor="center">
+                <View style={[styles.stopDot, stop.status === 'DELIVERED' && styles.stopDotDone]}>
+                  <Text style={styles.stopDotText}>{stop.status === 'DELIVERED' ? '✓' : stop.sequence}</Text>
+                </View>
+              </Marker>
+            ))}
             <Marker id="sel-dropoff" lngLat={toLngLat(selected.dropoff)} anchor="bottom">
               <Icon name="map-pin" size={30} color={green[900]} strokeWidth={2.4} />
             </Marker>
@@ -542,6 +552,18 @@ const useStyles = makeStyles(({ colors, type }) => ({
   },
   etaText: { ...type.subheading, fontSize: 15, color: colors.primaryDarker },
   etaSub: { ...type.bodySmall, color: colors.textSecondary },
+  stopDot: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: green[900],
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  stopDotDone: { backgroundColor: colors.primary },
+  stopDotText: { fontSize: 11, fontWeight: '800', color: '#FFFFFF' },
   pickupDot: {
     width: 16,
     height: 16,

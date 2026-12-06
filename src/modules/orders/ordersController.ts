@@ -244,6 +244,23 @@ export const UpdateOrderStatusManager = () => {
   return { updateOrderStatus, data, response, isLoading, isSuccess, isError, error, reset };
 };
 
+/** Multi-drop: the rider handed over the package at one drop-off. The last one finishes the order. */
+export const DeliverDropoffManager = () => {
+  const { callApi, isLoading } = useApiManager<Order, Error, { orderId: string; dropoffId: string }>({
+    endpoint: ({ orderId, dropoffId }) => `/orders/${orderId}/dropoffs/${dropoffId}/delivered`,
+    getBody: () => ({}),
+    queryKey: [ORDERS_QUERY_KEY, 'wallet', 'drivers'],
+    method: 'POST',
+  });
+
+  const deliverDropoff = async (details: { orderId: string; dropoffId: string }) => {
+    const result = await callApi(details);
+    return result.data;
+  };
+
+  return { deliverDropoff, isLoading };
+};
+
 export const CancelOrderManager = () => {
   const { callApi, data, response, isLoading, isSuccess, isError, error, reset } = useApiManager<
     Order,

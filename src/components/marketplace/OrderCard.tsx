@@ -70,7 +70,18 @@ export function OrderCard({
       ) : null}
 
       <Leg label="Pickup" value={order.pickupLocation} tone="pickup" />
-      <Leg label="Drop-off" value={order.dropoffLocation} tone="dropoff" />
+      {order.dropoffs && order.dropoffs.length > 1 ? (
+        order.dropoffs.map((stop, index) => (
+          <Leg
+            key={index}
+            label={`Drop-off ${index + 1} of ${order.dropoffs!.length}`}
+            value={stop.location}
+            tone="dropoff"
+          />
+        ))
+      ) : (
+        <Leg label="Drop-off" value={order.dropoffLocation} tone="dropoff" />
+      )}
 
       <View style={styles.metrics}>
         <Metric label="Trip" value={`${order.distanceKm.toFixed(1)} km`} />

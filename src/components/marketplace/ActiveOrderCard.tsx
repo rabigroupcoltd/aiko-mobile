@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 
 import { SwipeToConfirm } from '@/components/motion';
@@ -7,6 +7,7 @@ import { Button, Card, Chip } from '@/components/ui';
 import type { ActiveOrder } from '@/modules/marketplace/marketplaceTypes';
 import type { OrderStatus } from '@/modules/shared/apiTypes';
 import { makeStyles, spacing, useTheme } from '@/theme';
+import { isMultiDrop, pendingDropoffs } from '@/utils/multiDrop';
 import { orderReference, spellCode } from '@/utils/orderCode';
 import showToast from '@/utils/toast';
 
@@ -29,6 +30,8 @@ const STAGE_CHIP: Partial<
 export function ActiveOrderCard({
   order,
   onAdvance,
+  onDeliverDropoff,
+  onNavigateTo,
   onNavigate,
   onChat,
   unread = 0,
@@ -39,6 +42,10 @@ export function ActiveOrderCard({
 }: {
   order: ActiveOrder;
   onAdvance: (status: OrderStatus) => void;
+  /** Multi-drop: mark one drop-off delivered. */
+  onDeliverDropoff?: (dropoffId: string) => void;
+  /** Multi-drop: open turn-by-turn to a given stop. */
+  onNavigateTo?: (lat: number, lng: number, label: string) => void;
   onNavigate: () => void;
   onChat: () => void;
   unread?: number;
@@ -73,12 +80,31 @@ export function ActiveOrderCard({
       ],
     );
 
-  const next = NEXT_STAGE[order.status];
   const chip = STAGE_CHIP[order.status] ?? { label: order.status, tone: 'info' as const };
   const collected = Boolean(order.pickedUpAt);
 
-  const phone = collected ? order.dropoffPhone : order.pickupPhone;
+  // Multi-drop: after pickup the rider works through the drop-offs. The swipe
+  // acts on the chosen stop (the first one left, unless they tap another).
+  const multi = isMultiDrop(order);
+  const pending = multi ? pendingDropoffs(order) : [];
+  const [chosenStopId, setChosenStopId] = useState<string | null>(null);
+  const targetStop = pending.find((d) => d.id === chosenStopId) ?? pending[0] ?? null;
+  const onStops = multi && collected && (order.status === 'PICKED_UP' || order.status === 'IN_TRANSIT');
+
+  const next = onStops ? undefined : NEXT_STAGE[order.status];
+
+  const phone = collected ? (targetStop?.phone ?? order.dropoffPhone) : order.pickupPhone;
   const eta = collected ? order.deliveryEtaMinutes : order.pickupEtaMinutes;
+
+  const navigate = () => {
+    if (onStops && targetStop && onNavigateTo) onNavigateTo(targetStop.lat, targetStop.lng, targetStop.location);
+    else onNavigate();
+  };
+
+  const confirmStop = () => {
+    if (!targetStop || !onDeliverDropoff) return;
+    onDeliverDropoff(targetStop.id);
+  };
 
   // Before collecting, the rider checks the code the customer reads out
   // against this screen, so they never leave with the wrong order.
@@ -139,19 +165,45 @@ export function ActiveOrderCard({
         value={order.pickupLocation}
         done={collected}
       />
-      <Leg color={colors.danger} label="Drop-off" value={order.dropoffLocation} />
+      {multi ? (
+        (order.dropoffs ?? []).map((stop) => {
+          const done = stop.status === 'DELIVERED';
+          const selected = onStops && targetStop?.id === stop.id;
+          return (
+            <Pressable
+              key={stop.id}
+              onPress={onStops && !done ? () => setChosenStopId(stop.id) : undefined}
+              disabled={!onStops || done}
+              accessibilityRole={onStops && !done ? 'button' : undefined}
+              accessibilityLabel={`Drop-off ${stop.sequence}: ${stop.location}${done ? ', delivered' : ''}`}
+              style={[styles.stopRow, selected && styles.stopRowSelected]}>
+              <Leg
+                color={colors.danger}
+                label={`Drop-off ${stop.sequence} of ${order.dropoffs!.length}${done ? ' · delivered' : selected ? ' · next' : ''}`}
+                value={stop.location}
+                done={done}
+              />
+            </Pressable>
+          );
+        })
+      ) : (
+        <Leg color={colors.danger} label="Drop-off" value={order.dropoffLocation} />
+      )}
 
       <View style={styles.meta}>
         <Text style={styles.metaText}>{order.distanceKm.toFixed(1)} km</Text>
         {eta != null ? (
           <Text style={styles.metaText}>
-            · {collected ? 'drop-off' : 'pickup'} in ~{eta} min
+            · {collected ? (multi ? 'last drop-off' : 'drop-off') : 'pickup'} in ~{eta} min
           </Text>
+        ) : null}
+        {onStops && pending.length > 1 ? (
+          <Text style={styles.metaText}>· tap a stop to change which one is next</Text>
         ) : null}
       </View>
 
       <View style={styles.contactRow}>
-        <Button label="Navigate" variant="secondary" size="sm" onPress={onNavigate} style={styles.contact} />
+        <Button label="Navigate" variant="secondary" size="sm" onPress={navigate} style={styles.contact} />
         <Button label="Call" variant="secondary" size="sm" onPress={call} style={styles.contact} />
         <Button
           label={unread > 0 ? `Chat (${unread > 9 ? '9+' : unread})` : 'Chat'}
@@ -161,6 +213,21 @@ export function ActiveOrderCard({
           style={styles.contact}
         />
       </View>
+
+      {onStops && targetStop ? (
+        <Animated.View key={`stop-${targetStop.id}`} entering={FadeIn.duration(250)}>
+          <SwipeToConfirm
+            label={
+              pending.length === 1
+                ? 'Swipe — delivered (last stop)'
+                : `Swipe — delivered at drop-off ${targetStop.sequence}`
+            }
+            onConfirm={confirmStop}
+            loading={advancing}
+            tone={pending.length === 1 ? 'accent' : 'primary'}
+          />
+        </Animated.View>
+      ) : null}
 
       {next ? (
         <Animated.View key={next.status} entering={FadeIn.duration(250)}>
@@ -240,6 +307,8 @@ const useStyles = makeStyles(({ colors, type }) => ({
   assignedText: { ...type.caption, color: colors.primary, fontWeight: '600' },
 
   leg: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
+  stopRow: { borderRadius: 10, marginHorizontal: -spacing.xs, paddingHorizontal: spacing.xs, paddingVertical: 2 },
+  stopRowSelected: { backgroundColor: colors.primarySubtle },
   dot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
   dotDone: { opacity: 0.4 },
   legBody: { flex: 1 },

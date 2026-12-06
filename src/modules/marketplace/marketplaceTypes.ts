@@ -24,6 +24,8 @@ export interface MarketplaceOrder {
   dropoffLocation: string;
   dropoffLat: number;
   dropoffLng: number;
+  /** Multi-drop orders: every drop-off in delivery order. Empty for one drop-off. */
+  dropoffs?: { location: string; lat: number; lng: number }[];
   distanceKm: number;
   durationMins: number;
   earnings: number;
@@ -57,6 +59,11 @@ export interface PlannedStop {
   legKm: number;
   cumulativeKm: number;
   etaMinutes: number;
+  /** Multi-drop orders: which drop-off this stop is (mark it delivered by this id). */
+  dropoffId?: string | null;
+  /** Multi-drop orders: the drop-off's number in the customer's list, and how many there are. */
+  dropoffNumber?: number | null;
+  dropoffCount?: number | null;
 }
 
 export interface RoutePlan {
