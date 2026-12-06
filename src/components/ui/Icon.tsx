@@ -19,7 +19,8 @@ export type IconName =
   | 'navigation'
   | 'clock'
   | 'message'
-  | 'crosshair';
+  | 'crosshair'
+  | 'layers';
 
 interface IconProps {
   name: IconName;
@@ -88,6 +89,14 @@ const GLYPHS: Record<IconName, React.ReactNode> = {
       <Line x1="12" x2="12" y1="19" y2="22" />
       <Circle cx="12" cy="12" r="7" />
       <Circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  // Map type: satellite or streets.
+  layers: (
+    <>
+      <Path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />
+      <Path d="m2 12 9.17 4.17a2 2 0 0 0 1.66 0L22 12" />
+      <Path d="m2 17 9.17 4.17a2 2 0 0 0 1.66 0L22 17" />
     </>
   ),
   'chevron-left': <Path d="m15 18-6-6 6-6" />,

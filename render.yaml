@@ -27,6 +27,13 @@ services:
         sync: false
       - key: EXPO_PUBLIC_FIREBASE_APP_ID
         sync: false
+      # Browser key for the "Choose on map" satellite view (Maps JavaScript API).
+      # It is public by design, so in Google Cloud restrict it to:
+      #   Application restrictions: Websites -> https://<site>/*
+      #   API restrictions:         Maps JavaScript API only
+      # Blank (or a rejected key) falls back to the free street map.
+      - key: EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY
+        sync: false
       # Do NOT add EXPO_PUBLIC_GOOGLE_PLACES_API_KEY: the web app searches
       # places through the backend, and anything EXPO_PUBLIC_ is public.
     headers:
