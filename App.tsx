@@ -6,6 +6,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AndroidStoreGate } from '@/components/AndroidStoreGate';
 import { AppUpdatePrompt } from '@/components/AppUpdatePrompt';
 import { queryClient } from '@/constants/queryClient';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
@@ -86,7 +87,10 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <SafeAreaProvider>
           <ThemeProvider>
-            <ThemedApp />
+            {/* Web only: Android phones are sent to the Play Store app instead. */}
+            <AndroidStoreGate>
+              <ThemedApp />
+            </AndroidStoreGate>
           </ThemeProvider>
         </SafeAreaProvider>
       </QueryClientProvider>

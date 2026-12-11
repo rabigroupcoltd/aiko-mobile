@@ -8,6 +8,10 @@ export function BrandBackdrop() {
   return (
     <Svg
       style={StyleSheet.absoluteFill}
+      // Explicit size: on the web an SVG otherwise keeps the viewBox's shape and
+      // leaves a bare strip at the bottom of tall screens.
+      width="100%"
+      height="100%"
       pointerEvents="none"
       viewBox="0 0 400 800"
       preserveAspectRatio="xMidYMid slice">
