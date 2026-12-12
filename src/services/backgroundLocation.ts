@@ -19,6 +19,11 @@ const INTERVAL_MS = 20_000;
 
 const DISTANCE_M = 0;
 
+// GPS, not Balanced: a still phone gets few or no Wi-Fi/cell fixes, and with no
+// fix this task never runs, so a parked rider stopped renewing presence and
+// dropped to "disconnected" a couple of minutes after minimising the app.
+const ACCURACY = Location.Accuracy.High;
+
 // Fail fast on a dead mobile network so a hung request never stalls the task.
 const PUBLISH_TIMEOUT_MS = 10_000;
 
@@ -154,7 +159,7 @@ export async function startBackgroundLocation({ prompt = false } = {}): Promise<
     if (running) await Location.stopLocationUpdatesAsync(DRIVER_LOCATION_TASK);
 
     await Location.startLocationUpdatesAsync(DRIVER_LOCATION_TASK, {
-      accuracy: Location.Accuracy.Balanced,
+      accuracy: ACCURACY,
       timeInterval: INTERVAL_MS,
       distanceInterval: DISTANCE_M,
       deferredUpdatesInterval: 0,
