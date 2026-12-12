@@ -1,5 +1,6 @@
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 
 import { createLogger } from '@/utils/logger';
 
@@ -14,6 +15,18 @@ export type LocationStatus = 'unknown' | 'granted' | 'denied';
 
 // Shared across screens, so the map opens where the user is without waiting.
 let lastKnown: Coords | null = null;
+
+/**
+ * In a browser, expo-location turns Balanced into enableHighAccuracy: false
+ * (Wi-Fi / cell / IP position, often hundreds of metres to kilometres off)
+ * and accepts a cached position of any age (maximumAge: Infinity). The
+ * pickup, and so the distance and fare, then started from the wrong place.
+ * Ask the browser for GPS and a fix no older than 15 s. Phones are unchanged.
+ */
+const FRESH_FIX_OPTIONS: Location.LocationOptions =
+  Platform.OS === 'web'
+    ? ({ accuracy: Location.Accuracy.High, maximumAge: 15_000, timeout: 20_000 } as Location.LocationOptions)
+    : { accuracy: Location.Accuracy.Balanced };
 
 /**
  * Where the user is right now, for centring maps and "use my location".
@@ -42,7 +55,7 @@ export function useCurrentLocation({ prompt = false }: { prompt?: boolean } = {}
         lastKnown = { lat: recent.coords.latitude, lng: recent.coords.longitude };
         setCoords(lastKnown);
       }
-      const fresh = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const fresh = await Location.getCurrentPositionAsync(FRESH_FIX_OPTIONS);
       lastKnown = { lat: fresh.coords.latitude, lng: fresh.coords.longitude };
       setCoords(lastKnown);
       return lastKnown;
