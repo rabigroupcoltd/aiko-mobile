@@ -36,6 +36,7 @@ export const ROUTES = {
 
   CAMERA_CAPTURE: 'CameraCapture',
   PROFILE_PHOTO: 'ProfilePhoto',
+  CALL: 'Call',
 } as const;
 
 export type RouteName = (typeof ROUTES)[keyof typeof ROUTES];

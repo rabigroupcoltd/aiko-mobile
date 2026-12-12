@@ -47,6 +47,9 @@ const INVALIDATES: Record<PushType, string[]> = {
   DRIVER_UNREACHABLE: [],
   // The socket event shows the message; the push only brings the state up to date.
   SHIFT_ENDED: [DRIVERS_QUERY_KEY, MARKETPLACE_QUERY_KEY],
+  // Calls are handled by useCallEvents.
+  CALL_INCOMING: [],
+  CALL_ENDED: [],
 };
 
 const TOAST_IN_FOREGROUND: PushType[] = [

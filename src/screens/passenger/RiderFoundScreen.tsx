@@ -28,6 +28,7 @@ import type { PassengerStackParamList } from '@/navigation/types';
 import { useBookingStore } from '@/store/bookingStore';
 import { makeStyles, spacing, useTheme } from '@/theme';
 import type { Place } from '@/types/models';
+import { placeCall } from '@/services/calls/callController';
 import showToast from '@/utils/toast';
 import { dropoffProgress, isMultiDrop, pendingDropoffs } from '@/utils/multiDrop';
 
@@ -256,6 +257,14 @@ export function RiderFoundScreen({ navigation, route }: Props) {
     );
   }, [cancelOrder, orderId, goHome, searching, riderFirstName]);
 
+  const handleInAppCall = useCallback(() => {
+    if (!order?.driver) {
+      showToast.info('You can call once a rider takes your order.');
+      return;
+    }
+    void placeCall(orderId, { name: order.driver.user?.name, role: 'RIDER' });
+  }, [order, orderId]);
+
   const handleCall = useCallback(() => {
     const phone = order?.driver?.user?.phone;
     if (!phone) {
@@ -369,8 +378,14 @@ export function RiderFoundScreen({ navigation, route }: Props) {
                 <Button
                   label="Call"
                   variant="secondary"
-                  onPress={handleCall}
+                  onPress={handleInAppCall}
                   leading={<Icon name="phone" size={18} color={colors.primary} />}
+                  style={styles.contactButton}
+                />
+                <Button
+                  label="Phone"
+                  variant="secondary"
+                  onPress={handleCall}
                   style={styles.contactButton}
                 />
               </View>

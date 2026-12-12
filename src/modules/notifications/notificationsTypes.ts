@@ -22,6 +22,8 @@ export const PUSH_TYPES = [
   'ORDER_NO_DRIVER',
   'DRIVER_UNREACHABLE',
   'SHIFT_ENDED',
+  'CALL_INCOMING',
+  'CALL_ENDED',
 ] as const;
 export type PushType = (typeof PUSH_TYPES)[number];
 
@@ -32,6 +34,7 @@ export interface PushData extends Record<string, string | undefined> {
   orderId?: string;
   driverId?: string;
   status?: string;
+  callId?: string;
 }
 
 export interface RegisterDeviceVariables {

@@ -3,6 +3,7 @@ import { getMessaging, setBackgroundMessageHandler } from '@react-native-firebas
 
 import type { PushData } from '@/modules/notifications/notificationsTypes';
 import { createLogger } from '@/utils/logger';
+import { handleCallPush } from './calls/callBackground';
 import { ensureNotificationChannel } from './notificationChannel';
 import { clearOrderNotification, displayOrderOffer } from './orderNotifications';
 
@@ -15,6 +16,8 @@ export function registerPushBackgroundHandler(): void {
 
     try {
       await ensureNotificationChannel();
+
+      if (await handleCallPush(data)) return;
 
       switch (data.type) {
         case 'ORDER_AVAILABLE':
