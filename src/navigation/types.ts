@@ -27,7 +27,7 @@ export type PassengerStackParamList = {
   [ROUTES.MATCHING]: { pickup: Place; dropoff: Place; vehicleType: VehicleType };
   [ROUTES.RIDER_FOUND]: { orderId: string };
   [ROUTES.TRACK_ORDERS]: { orderId?: string } | undefined;
-  [ROUTES.ORDER_CHAT]: { orderId: string; title?: string };
+  [ROUTES.ORDER_CHAT]: { orderId: string; title?: string; side?: 'customer' | 'rider' };
 };
 
 export type RiderStackParamList = {
@@ -40,7 +40,7 @@ export type RiderStackParamList = {
   [ROUTES.PENDING_APPROVAL]: undefined;
   [ROUTES.RIDER_HOME]: undefined;
   [ROUTES.DRIVER_ROUTE]: undefined;
-  [ROUTES.ORDER_CHAT]: { orderId: string; title?: string };
+  [ROUTES.ORDER_CHAT]: { orderId: string; title?: string; side?: 'customer' | 'rider' };
 };
 
 export type DrawerParamList = {

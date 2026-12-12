@@ -44,7 +44,11 @@ export function RiderStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name={ROUTES.RIDER_HOME} component={RiderHomeScreen} />
-      <Stack.Screen name={ROUTES.ORDER_CHAT} component={OrderChatScreen} />
+      <Stack.Screen
+        name={ROUTES.ORDER_CHAT}
+        component={OrderChatScreen}
+        initialParams={{ side: 'rider' }}
+      />
     </Stack.Navigator>
   );
 }
