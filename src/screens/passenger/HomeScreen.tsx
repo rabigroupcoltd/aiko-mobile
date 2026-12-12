@@ -4,6 +4,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 
 import { AddressSearchSheet } from '@/components/booking/AddressSearchSheet';
+import { FreeRideNote, WasPrice } from '@/components/booking/FreeRide';
 import { PressableScale, PulseDot } from '@/components/motion';
 import { MapPanel } from '@/components/booking/MapPanel';
 import { VehiclePicker } from '@/components/booking/VehiclePicker';
@@ -252,6 +253,7 @@ export function HomeScreen({ navigation }: Props) {
           <View style={styles.estimateDivider} />
           <View style={styles.estimateItem}>
             <Text style={styles.estimateLabel}>Fare</Text>
+            <WasPrice originalFare={selectedQuote.originalFare} />
             <Text style={[styles.estimateValue, styles.estimateFare]}>
               ₦{selectedQuote.fare.toLocaleString()}
             </Text>
@@ -264,6 +266,12 @@ export function HomeScreen({ navigation }: Props) {
             </Text>
           </View>
         </Card>
+        <FreeRideNote
+          fare={selectedQuote.fare}
+          originalFare={selectedQuote.originalFare}
+          freeRidesLeft={selectedQuote.freeRidesLeft}
+          style={styles.freeRide}
+        />
         </Animated.View>
       ) : null}
 
@@ -489,6 +497,7 @@ const useStyles = makeStyles(({ colors, type }) => ({
   estimateLabel: { ...type.caption },
   estimateValue: { ...type.subheading, fontSize: 15 },
   estimateFare: { color: colors.primary },
+  freeRide: { marginTop: spacing.sm },
   estimateDivider: {
     width: StyleSheet.hairlineWidth,
     alignSelf: 'stretch',

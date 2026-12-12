@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { WasPrice } from '@/components/booking/FreeRide';
 import { AppHeader, Card, Chip, EmptyState, Screen } from '@/components/ui';
 import { useGetSkippedOrdersManager } from '@/modules/marketplace/marketplaceController';
 import { useGetOrdersManager } from '@/modules/orders/ordersController';
@@ -130,6 +131,7 @@ function OrderRow({ order, isRider }: { order: Order; isRider: boolean }) {
     <Card style={styles.row}>
       <View style={styles.rowHeader}>
         {chip ? <Chip label={chip.label} tone={chip.tone} dot={active} /> : null}
+        {isRider ? null : <WasPrice originalFare={order.originalFare} style={styles.was} />}
         <Text style={styles.amount}>
           ₦{(isRider ? order.driverEarnings : order.fare).toLocaleString()}
         </Text>
@@ -176,5 +178,6 @@ const useStyles = makeStyles(({ colors, type }) => ({
     borderTopColor: colors.divider,
   },
   metaText: { ...type.caption },
+  was: { marginLeft: 'auto', marginRight: spacing.sm },
   amount: { ...type.subheading, color: colors.primary },
 }));
