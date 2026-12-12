@@ -3,6 +3,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Linking, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeInUp, LinearTransition } from 'react-native-reanimated';
 
+import { WasPrice } from '@/components/booking/FreeRide';
 import { MatchingAnimation } from '@/components/booking/MatchingAnimation';
 import { MapPanel } from '@/components/booking/MapPanel';
 import { MATCHING_LINES, useMatchingLine } from '@/components/booking/matchingCopy';
@@ -303,6 +304,7 @@ export function RiderFoundScreen({ navigation, route }: Props) {
           <Animated.Text entering={FadeInUp.delay(150)} style={styles.searchBody} numberOfLines={2}>
             {order.pickupLocation} → {order.dropoffLocation}
           </Animated.Text>
+          <WasPrice originalFare={order.originalFare} />
           <Animated.Text entering={FadeInUp.delay(250)} style={styles.searchFare}>
             ₦{order.fare.toLocaleString()}
           </Animated.Text>
@@ -517,6 +519,7 @@ export function RiderFoundScreen({ navigation, route }: Props) {
       <Card style={styles.trip}>
         <View style={styles.tripHeader}>
           <Text style={styles.tripTitle}>Your delivery</Text>
+          <WasPrice originalFare={order.originalFare} style={styles.tripWas} />
           <Text style={styles.tripFare}>
             {order.currency === 'NGN' ? '₦' : `${order.currency} `}
             {order.fare.toLocaleString()}
@@ -661,6 +664,7 @@ const useStyles = makeStyles(({ colors, type }) => ({
   trip: { marginTop: spacing.base, gap: spacing.sm },
   tripHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   tripTitle: { ...type.label },
+  tripWas: { marginLeft: 'auto', marginRight: spacing.sm },
   tripFare: { ...type.heading, fontSize: 18, color: colors.primary },
   leg: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
   legDot: { width: 10, height: 10, borderRadius: 5, marginTop: 5 },

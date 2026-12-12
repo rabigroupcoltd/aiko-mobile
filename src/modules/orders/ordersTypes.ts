@@ -38,6 +38,10 @@ export interface Order extends TripRoute {
   paymentStatus: PaymentStatus;
   platformFee: number;
   driverEarnings: number;
+  /** Free ride: no platform commission; `fare` is already discounted. */
+  commissionWaived?: boolean;
+  /** Full price before the free-ride discount, shown crossed out. */
+  originalFare?: number | null;
   cancellationReason: string | null;
   acceptedAt: string | null;
   reservedAt: string | null;

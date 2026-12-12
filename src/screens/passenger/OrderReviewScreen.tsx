@@ -3,6 +3,7 @@ import { Fragment, useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
+import { FreeRideNote, WasPrice } from '@/components/booking/FreeRide';
 import { MapPanel } from '@/components/booking/MapPanel';
 import { CountUpText } from '@/components/motion';
 import { Button, Card, Chip, Screen } from '@/components/ui';
@@ -213,15 +214,34 @@ export function OrderReviewScreen({ navigation }: Props) {
           <Text style={styles.metaValue}>Cash on pickup</Text>
         </View>
 
+        {quote?.originalFare != null ? (
+          <PriceRow
+            label="Platform fee (free ride)"
+            value={`−₦${(quote.originalFare - quote.fare).toLocaleString()}`}
+            raw
+          />
+        ) : null}
+
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>Total</Text>
-          <CountUpText
-            value={total}
-            format={(n) => `₦${Math.round(n).toLocaleString()}`}
-            style={styles.totalValue}
-          />
+          <View style={styles.totalAmounts}>
+            <WasPrice originalFare={quote?.originalFare} style={styles.totalWas} />
+            <CountUpText
+              value={total}
+              format={(n) => `₦${Math.round(n).toLocaleString()}`}
+              style={styles.totalValue}
+            />
+          </View>
         </View>
       </Card>
+      {quote ? (
+        <FreeRideNote
+          fare={quote.fare}
+          originalFare={quote.originalFare}
+          freeRidesLeft={quote.freeRidesLeft}
+          style={styles.section}
+        />
+      ) : null}
       </Animated.View>
     </Screen>
   );
@@ -312,6 +332,8 @@ const useStyles = makeStyles(({ colors, type }) => ({
     borderTopColor: colors.divider,
   },
   totalLabel: { ...type.subheading },
+  totalAmounts: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
+  totalWas: { fontSize: 14 },
   totalValue: { ...type.heading, fontSize: 20, color: colors.primary },
 
   footer: { gap: spacing.sm },

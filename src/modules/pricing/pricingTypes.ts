@@ -32,9 +32,16 @@ export interface FareQuote {
   currency: string;
   distanceKm: number;
   durationMins: number;
+  /** What the customer pays — already discounted on a free ride. */
   fare: number;
   platformFee: number;
   driverEarnings: number;
+  /** Free ride: no platform commission on this trip. Optional for older servers. */
+  commissionWaived?: boolean;
+  /** Full price before the free-ride discount, shown crossed out. */
+  originalFare?: number | null;
+  /** Free rides this customer still has, counting this one. Null when the promo has no per-customer limit. */
+  freeRidesLeft?: number | null;
   breakdown: FareBreakdown;
 }
 

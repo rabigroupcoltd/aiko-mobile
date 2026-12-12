@@ -1,6 +1,7 @@
 import { ScrollView, Text, View } from 'react-native';
 import Animated, { FadeInRight } from 'react-native-reanimated';
 
+import { WasPrice } from '@/components/booking/FreeRide';
 import { PressableScale, Shimmer } from '@/components/motion';
 import { describeVehicle } from '@/data/vehicleTypes';
 import type { FareQuote } from '@/modules/pricing/pricingTypes';
@@ -58,6 +59,7 @@ export function VehiclePicker({ quotes, selected, onSelect, loading }: VehiclePi
             <Text style={styles.emoji}>{vehicle.emoji}</Text>
             <Text style={[styles.label, active && styles.labelActive]}>{vehicle.label}</Text>
             <Text style={styles.local}>{vehicle.localName}</Text>
+            <WasPrice originalFare={quote.originalFare} style={styles.was} />
             <Text style={[styles.fare, active && styles.fareActive]}>
               ₦{quote.fare.toLocaleString()}
             </Text>
@@ -102,6 +104,7 @@ const useStyles = makeStyles(({ colors, type }) => ({
   label: { ...type.subheading, fontSize: 14 },
   labelActive: { color: colors.primaryDarker },
   local: { ...type.caption, fontSize: 11 },
+  was: { fontSize: 11, marginTop: spacing.xxs, marginBottom: -spacing.xxs },
   fare: { ...type.heading, fontSize: 16, marginTop: spacing.xxs },
   fareActive: { color: colors.primaryDarker },
   eta: { ...type.caption, fontSize: 11 },
