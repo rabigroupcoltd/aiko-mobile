@@ -20,7 +20,8 @@ export type IconName =
   | 'clock'
   | 'message'
   | 'crosshair'
-  | 'layers';
+  | 'layers'
+  | 'send';
 
 interface IconProps {
   name: IconName;
@@ -80,6 +81,13 @@ const GLYPHS: Record<IconName, React.ReactNode> = {
     </>
   ),
   message: <Path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />,
+  // Paper plane, for sending a chat message.
+  send: (
+    <>
+      <Path d="m22 2-7 20-4-9-9-4Z" />
+      <Path d="M22 2 11 13" />
+    </>
+  ),
   // "Go to my location".
   crosshair: (
     <>
