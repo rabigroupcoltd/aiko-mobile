@@ -27,6 +27,12 @@ services:
         sync: false
       - key: EXPO_PUBLIC_FIREBASE_APP_ID
         sync: false
+      # Web push (order updates, chat, calls with the app closed). Firebase
+      # console -> Project settings -> Cloud Messaging -> Web Push certificates
+      # -> key pair. Same value as the admin dashboard's VITE_FIREBASE_VAPID_KEY.
+      # Needs EXPO_PUBLIC_FIREBASE_APP_ID from a *Web* app; blank turns push off.
+      - key: EXPO_PUBLIC_FIREBASE_VAPID_KEY
+        sync: false
       # Browser key for the "Choose on map" satellite view (Maps JavaScript API).
       # It is public by design, so in Google Cloud restrict it to:
       #   Application restrictions: Websites -> https://<site>/*

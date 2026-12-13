@@ -1,4 +1,4 @@
-export const DEVICE_PLATFORMS = ['ANDROID', 'IOS', 'WEB'] as const;
+export const DEVICE_PLATFORMS = ['ANDROID', 'IOS', 'WEB', 'PWA'] as const;
 export type DevicePlatform = (typeof DEVICE_PLATFORMS)[number];
 
 export const PUSH_TYPES = [

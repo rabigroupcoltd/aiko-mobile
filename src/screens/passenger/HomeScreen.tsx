@@ -8,6 +8,7 @@ import { FreeRideNote, WasPrice } from '@/components/booking/FreeRide';
 import { PressableScale, PulseDot } from '@/components/motion';
 import { MapPanel } from '@/components/booking/MapPanel';
 import { VehiclePicker } from '@/components/booking/VehiclePicker';
+import { WebPushPrompt } from '@/components/WebPushPrompt';
 import { AppHeader, Avatar, Button, Card, Icon, Screen } from '@/components/ui';
 import { BOOKING_COPY } from '@/data/copy';
 import { useRideEvents } from '@/hooks/useRideSocket';
@@ -132,6 +133,8 @@ export function HomeScreen({ navigation }: Props) {
       <Animated.Text entering={FadeInDown.delay(60).springify().damping(16)} style={styles.prompt}>
         What are we delivering today?
       </Animated.Text>
+
+      <WebPushPrompt />
 
       {activeOrders.length > 0 ? (
         <Animated.View entering={FadeInDown.delay(100).springify().damping(16)} layout={LinearTransition}>

@@ -21,6 +21,7 @@ import {
   openOrderTracking,
 } from '@/navigation/navigationRef';
 import { RootNavigator } from '@/navigation/RootNavigator';
+import { resumeRingingCall } from '@/services/calls/callController';
 import { ThemeProvider, navigationThemeFor, useTheme } from '@/theme';
 
 function routeFromNotification(data: PushData): void {
@@ -28,6 +29,15 @@ function routeFromNotification(data: PushData): void {
     case 'ORDER_AVAILABLE':
     case 'RIDE_REQUEST':
       openDriverHome();
+      return;
+
+    // Web push only; on phones calls are handled by useCallEvents.
+    case 'CALL_INCOMING':
+      if (data.callId) void resumeRingingCall(data.callId);
+      return;
+
+    case 'CALL_ENDED':
+      if (data.orderId) openOrderTracking(data.orderId);
       return;
 
     case 'TRIP_MESSAGE':
