@@ -62,6 +62,30 @@ export function openDriverHome(): void {
   dispatch(ROUTES.HOME_TAB, undefined, 'the dashboard');
 }
 
+/** Shows the call screen over whatever is open. */
+export function openCallScreen(): void {
+  whenReady(() => {
+    try {
+      const current = navigationRef.getCurrentRoute()?.name;
+      if (current === ROUTES.CALL) return;
+      navigationRef.dispatch(CommonActions.navigate({ name: ROUTES.CALL }));
+    } catch (error) {
+      log.warn('Could not open the call screen', error);
+    }
+  });
+}
+
+export function closeCallScreen(): void {
+  if (!navigationRef.isReady()) return;
+  try {
+    if (navigationRef.getCurrentRoute()?.name === ROUTES.CALL && navigationRef.canGoBack()) {
+      navigationRef.goBack();
+    }
+  } catch (error) {
+    log.warn('Could not close the call screen', error);
+  }
+}
+
 export function openOrderChat(orderId: string): void {
   dispatch(ROUTES.HOME_TAB, { screen: ROUTES.ORDER_CHAT, params: { orderId } }, 'the chat');
 }

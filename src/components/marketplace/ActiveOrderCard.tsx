@@ -6,6 +6,7 @@ import { SwipeToConfirm } from '@/components/motion';
 import { Button, Card, Chip } from '@/components/ui';
 import type { ActiveOrder } from '@/modules/marketplace/marketplaceTypes';
 import type { OrderStatus } from '@/modules/shared/apiTypes';
+import { placeCall } from '@/services/calls/callController';
 import { makeStyles, spacing, useTheme } from '@/theme';
 import { isMultiDrop, pendingDropoffs } from '@/utils/multiDrop';
 import { orderReference, spellCode } from '@/utils/orderCode';
@@ -123,6 +124,11 @@ export function ActiveOrderCard({
     );
   };
 
+  // In-app call to the customer who booked; the dialer calls this stop's contact number.
+  const callInApp = () => {
+    void placeCall(order.id, { name: order.user?.name, role: 'CUSTOMER' });
+  };
+
   const call = () => {
     if (!phone) {
       showToast.error('No phone number on file for this stop.');
@@ -204,7 +210,8 @@ export function ActiveOrderCard({
 
       <View style={styles.contactRow}>
         <Button label="Navigate" variant="secondary" size="sm" onPress={navigate} style={styles.contact} />
-        <Button label="Call" variant="secondary" size="sm" onPress={call} style={styles.contact} />
+        <Button label="Call" variant="secondary" size="sm" onPress={callInApp} style={styles.contact} />
+        <Button label="Phone" variant="secondary" size="sm" onPress={call} style={styles.contact} />
         <Button
           label={unread > 0 ? `Chat (${unread > 9 ? '9+' : unread})` : 'Chat'}
           variant={unread > 0 ? 'primary' : 'secondary'}

@@ -31,7 +31,10 @@ const config: ExpoConfig = {
         'Aiko uses the camera to take your profile photo, verify that you are a real person, and capture your documents.',
       NSLocationWhenInUseUsageDescription:
         'Aiko uses your location to set your pickup point and, for riders, to send you orders nearby.',
-      UIBackgroundModes: ['remote-notification'],
+      NSMicrophoneUsageDescription:
+        'Aiko uses the microphone for in-app calls between you and your rider or customer.',
+      // audio: an in-app call keeps going with the app minimised or the screen locked.
+      UIBackgroundModes: ['remote-notification', 'audio'],
     },
   },
 
@@ -53,9 +56,13 @@ const config: ExpoConfig = {
       'android.permission.ACCESS_BACKGROUND_LOCATION',
       'android.permission.FOREGROUND_SERVICE',
       'android.permission.FOREGROUND_SERVICE_LOCATION',
+      // In-app calls (LiveKit) — see plugins/withCallService.js.
+      'android.permission.RECORD_AUDIO',
+      'android.permission.MODIFY_AUDIO_SETTINGS',
+      'android.permission.FOREGROUND_SERVICE_MICROPHONE',
+      'android.permission.USE_FULL_SCREEN_INTENT',
     ],
     blockedPermissions: [
-      'android.permission.RECORD_AUDIO',
       'android.permission.READ_MEDIA_IMAGES',
       'android.permission.READ_EXTERNAL_STORAGE',
       'com.google.android.gms.permission.AD_ID',
@@ -146,6 +153,10 @@ const config: ExpoConfig = {
     '@react-native-community/datetimepicker',
     // "by NurIQ Solutions" at the bottom of the Android 12+ launch screen.
     './plugins/withSplashBranding',
+    // In-app voice calls between customers and riders.
+    ['@livekit/react-native-expo-plugin', { android: { audioType: 'communication' } }],
+    '@config-plugins/react-native-webrtc',
+    './plugins/withCallService',
   ],
 };
 

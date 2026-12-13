@@ -60,6 +60,8 @@ export type RootStackParamList = {
   [ROUTES.CAMERA_CAPTURE]: { target: CaptureTarget };
   /** `optional`: offered to a new customer right after onboarding, with a Skip button. */
   [ROUTES.PROFILE_PHOTO]: { optional?: boolean } | undefined;
+  /** The in-app call; everything it shows comes from the call store. */
+  [ROUTES.CALL]: undefined;
 };
 
 declare global {

@@ -3,6 +3,7 @@ import { useCallback, useEffect } from 'react';
 import * as SplashScreen from 'expo-splash-screen';
 
 import { useGetOnboardingManager, useOnboardingState } from '@/modules/onboarding/onboardingController';
+import { CallScreen } from '@/screens/common/CallScreen';
 import { CameraCaptureScreen } from '@/screens/common/CameraCaptureScreen';
 import { ProfilePhotoScreen } from '@/screens/common/ProfilePhotoScreen';
 import { SplashScreen as BrandSplash } from '@/screens/SplashScreen';
@@ -58,6 +59,12 @@ export function RootNavigator() {
         name={ROUTES.PROFILE_PHOTO}
         component={ProfilePhotoScreen}
         options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
+      />
+
+      <RootStack.Screen
+        name={ROUTES.CALL}
+        component={CallScreen}
+        options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }}
       />
     </RootStack.Navigator>
   );

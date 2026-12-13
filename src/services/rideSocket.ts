@@ -1,6 +1,7 @@
 import { io, type Socket } from 'socket.io-client';
 
 import { WEBSOCKET_URL } from '@/config/env';
+import type { Call } from '@/modules/calls/callsTypes';
 import { useAuthStore } from '@/store/authStore';
 import { createLogger } from '@/utils/logger';
 
@@ -23,6 +24,9 @@ export const INFO_CODES = {
   MESSAGE_READ: 'MESSAGE_READ',
   KYC_UPDATED: 'KYC_UPDATED',
   SHIFT_ENDED: 'SHIFT_ENDED',
+  CALL_INCOMING: 'CALL_INCOMING',
+  CALL_ACCEPTED: 'CALL_ACCEPTED',
+  CALL_ENDED: 'CALL_ENDED',
 } as const;
 
 export type InfoCode = (typeof INFO_CODES)[keyof typeof INFO_CODES];
@@ -80,6 +84,9 @@ export interface InfoPayloads {
   MESSAGE_READ: { orderId: string; readerId: string; readAt: string; count: number };
   KYC_UPDATED: { driver: { id: string; kycStatus: string; [key: string]: unknown } };
   SHIFT_ENDED: { driverId: string; message: string };
+  CALL_INCOMING: { call: Call };
+  CALL_ACCEPTED: { call: Call };
+  CALL_ENDED: { call: Call };
 }
 
 export interface InfoEnvelope<K extends InfoCode = InfoCode> {

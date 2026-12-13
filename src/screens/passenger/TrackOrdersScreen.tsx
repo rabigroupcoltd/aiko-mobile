@@ -26,6 +26,7 @@ import type { TrackedOrder } from '@/modules/orders/ordersTypes';
 import type { OrderStatus } from '@/modules/shared/apiTypes';
 import { ROUTES } from '@/navigation/routes';
 import type { PassengerStackParamList } from '@/navigation/types';
+import { placeCall } from '@/services/calls/callController';
 import { green, makeStyles, radius, shadows, spacing, useTheme } from '@/theme';
 import { spellCode } from '@/utils/orderCode';
 
@@ -416,14 +417,25 @@ function OrderCard({
             {driver ? vehicle + (driver.vehiclePlate ? ' · ' + driver.vehiclePlate : '') : order.pickup.name}
           </Text>
         </View>
+        {driver ? (
+          <PressableScale
+            onPress={() =>
+              void placeCall(order.orderId, { name: driver.name, photoUrl: driver.photoUrl, role: 'RIDER' })
+            }
+            hitSlop={8}
+            accessibilityLabel={'Call ' + (driver.name ?? 'rider') + ' in the app'}
+            style={styles.callButton}>
+            <Icon name="phone" size={16} color={colors.primary} strokeWidth={2.4} />
+            <Text style={styles.callText}>Call</Text>
+          </PressableScale>
+        ) : null}
         {driver?.phone ? (
           <PressableScale
             onPress={() => void Linking.openURL('tel:' + driver.phone)}
             hitSlop={8}
-            accessibilityLabel={'Call ' + (driver.name ?? 'rider')}
-            style={styles.callButton}>
-            <Icon name="phone" size={16} color={colors.primary} strokeWidth={2.4} />
-            <Text style={styles.callText}>Call</Text>
+            accessibilityLabel={'Phone ' + (driver.name ?? 'rider')}
+            style={styles.dialButton}>
+            <Text style={styles.callText}>Phone</Text>
           </PressableScale>
         ) : null}
       </View>
@@ -522,6 +534,14 @@ const useStyles = makeStyles(({ colors, type }) => ({
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,
     backgroundColor: colors.primarySubtle,
+  },
+  dialButton: {
+    marginLeft: 6,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.primarySubtle,
   },
   callText: { ...type.subheading, fontSize: 14, color: colors.primary },
   cardBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

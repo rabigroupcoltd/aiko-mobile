@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppUpdatePrompt } from '@/components/AppUpdatePrompt';
 import { queryClient } from '@/constants/queryClient';
+import { useCallEvents } from '@/hooks/useCallEvents';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useRideSocketConnection } from '@/hooks/useRideSocket';
 import type { PushData } from '@/modules/notifications/notificationsTypes';
@@ -58,6 +59,8 @@ function ThemedApp() {
   usePushNotifications({ onOpen: routeFromNotification });
 
   useRideSocketConnection();
+
+  useCallEvents();
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
