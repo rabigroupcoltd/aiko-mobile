@@ -161,7 +161,9 @@ export function ActiveOrderCard({
 
       {order.assignedById ? (
         <Animated.View entering={ZoomIn.springify()} style={styles.assigned}>
-          <Text style={styles.assignedText}>Assigned to you by Aiko</Text>
+          <Text style={styles.assignedText}>
+            {order.assignedById === order.userId ? 'The customer chose you' : 'Assigned to you by Aiko'}
+          </Text>
         </Animated.View>
       ) : null}
 

@@ -5,10 +5,12 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { FreeRideNote, WasPrice } from '@/components/booking/FreeRide';
 import { MapPanel } from '@/components/booking/MapPanel';
-import { CountUpText } from '@/components/motion';
-import { Button, Card, Chip, Screen } from '@/components/ui';
+import { PreviousRiderSheet } from '@/components/booking/PreviousRiderSheet';
+import { CountUpText, PressableScale } from '@/components/motion';
+import { Avatar, Button, Card, Chip, Icon, Screen } from '@/components/ui';
 import { describeVehicle } from '@/data/vehicleTypes';
 import { CreateOrderManager } from '@/modules/orders/ordersController';
+import type { PreviousRider } from '@/modules/orders/ordersTypes';
 import { useGetFareEstimateManager } from '@/modules/pricing/pricingController';
 import { ROUTES } from '@/navigation/routes';
 import type { PassengerStackParamList } from '@/navigation/types';
@@ -35,6 +37,9 @@ export function OrderReviewScreen({ navigation }: Props) {
 
   const { createOrder } = CreateOrderManager();
   const [confirming, setConfirming] = useState(false);
+  // A previous rider the customer picked; null lets the system find one.
+  const [rider, setRider] = useState<PreviousRider | null>(null);
+  const [ridersOpen, setRidersOpen] = useState(false);
 
   // Every drop-off in delivery order; only complete ones (Home checks they all are).
   const stops = useMemo(
@@ -85,7 +90,12 @@ export function OrderReviewScreen({ navigation }: Props) {
           : {}),
         paymentMethod: 'CASH',
         dispatch: true,
+        ...(rider ? { preferredDriverId: rider.driverId } : {}),
       });
+
+      if (rider && order.driverId !== rider.driverId) {
+        showToast.info(`${riderName(rider)} just became unavailable. We are finding you another rider.`);
+      }
 
       confirmBooking(order.id);
       navigation.replace(ROUTES.RIDER_FOUND, { orderId: order.id });
@@ -102,6 +112,7 @@ export function OrderReviewScreen({ navigation }: Props) {
     pickupPhone,
     description,
     vehicleType,
+    rider,
     confirming,
     createOrder,
     confirmBooking,
@@ -121,6 +132,7 @@ export function OrderReviewScreen({ navigation }: Props) {
 
   const vehicle = describeVehicle(vehicleType);
   const total = quote?.fare ?? 0;
+  const action = rider ? `Send to ${riderName(rider)}` : 'Find a rider';
 
   return (
     <Screen
@@ -128,7 +140,7 @@ export function OrderReviewScreen({ navigation }: Props) {
       footer={
         <View style={styles.footer}>
           <Button
-            label={quote ? `Find a rider · ₦${total.toLocaleString()}` : 'Find a rider'}
+            label={quote ? `${action} · ₦${total.toLocaleString()}` : action}
             onPress={handleConfirm}
             loading={confirming || quoting}
             disabled={!quote || confirming}
@@ -146,7 +158,7 @@ export function OrderReviewScreen({ navigation }: Props) {
         Check your order
       </Animated.Text>
       <Animated.Text entering={FadeInDown.delay(60).springify().damping(16)} style={styles.subtitle}>
-        Riders only see it after you tap Find a rider.
+        Riders only see it after you tap {action}.
       </Animated.Text>
 
       <Animated.View entering={FadeInDown.delay(120).springify().damping(16)}>
@@ -178,6 +190,46 @@ export function OrderReviewScreen({ navigation }: Props) {
           </Fragment>
         ))}
       </Card>
+      </Animated.View>
+
+      <Animated.View entering={FadeInDown.delay(210).springify().damping(16)}>
+        <Card style={styles.section}>
+          <PressableScale
+            onPress={() => setRidersOpen(true)}
+            disabled={confirming}
+            haptic="select"
+            scaleTo={0.98}
+            accessibilityRole="button"
+            style={styles.riderRow}
+            testID="choose-previous-rider">
+            {rider ? (
+              <Avatar name={rider.name ?? undefined} size={40} />
+            ) : (
+              <View style={styles.riderIcon}>
+                <Icon name="bike" size={20} color={colors.primary} />
+              </View>
+            )}
+            <View style={styles.legBody}>
+              <Text style={styles.riderTitle}>
+                {rider ? (rider.name ?? 'Your rider') : 'Choose a previous rider'}
+              </Text>
+              <Text style={styles.legLabel}>
+                {rider
+                  ? 'Gets your order directly. Tap to change.'
+                  : 'Send this to someone you have used before'}
+              </Text>
+            </View>
+            <Icon name="chevron-right" size={18} color={colors.textDisabled} strokeWidth={2.2} />
+          </PressableScale>
+          {rider ? (
+            <Button
+              label="Find any rider instead"
+              variant="ghost"
+              onPress={() => setRider(null)}
+              disabled={confirming}
+            />
+          ) : null}
+        </Card>
       </Animated.View>
 
       <Animated.View entering={FadeInDown.delay(240).springify().damping(16)}>
@@ -243,9 +295,23 @@ export function OrderReviewScreen({ navigation }: Props) {
         />
       ) : null}
       </Animated.View>
+
+      <PreviousRiderSheet
+        visible={ridersOpen}
+        vehicleType={vehicleType}
+        pickup={pickup}
+        selectedId={rider?.driverId}
+        onSelect={(next) => {
+          setRider(next);
+          setRidersOpen(false);
+        }}
+        onClose={() => setRidersOpen(false)}
+      />
     </Screen>
   );
 }
+
+const riderName = (rider: PreviousRider) => rider.name?.trim().split(/\s+/)[0] || 'your rider';
 
 function Leg({
   dotColor,
@@ -306,6 +372,17 @@ const useStyles = makeStyles(({ colors, type }) => ({
   legValue: { ...type.body, fontSize: 15 },
   legPhone: { ...type.caption, color: colors.textMuted },
   connector: { width: 2, height: 18, backgroundColor: colors.border, marginLeft: 4 },
+
+  riderRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  riderIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primarySubtle,
+  },
+  riderTitle: { ...type.body, fontWeight: '600' },
 
   vehicleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   vehicleHint: { ...type.caption },

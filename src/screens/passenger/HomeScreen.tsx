@@ -1,5 +1,5 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 
@@ -79,6 +79,11 @@ export function HomeScreen({ navigation }: Props) {
     () => quotes?.find((quote) => quote.vehicleType === vehicleType),
     [quotes, vehicleType],
   );
+
+  // Admins can switch a vehicle type off: move to one that can still be booked.
+  useEffect(() => {
+    if (quotes?.length && !selectedQuote) setVehicleType(quotes[0].vehicleType);
+  }, [quotes, selectedQuote, setVehicleType]);
 
   const { data: tracked } = useGetTrackingManager({ refetchInterval: 60_000 });
   const activeOrders = tracked ?? [];
