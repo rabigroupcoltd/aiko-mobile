@@ -6,6 +6,7 @@ import type {
   ApiResponse,
   PaginatedResponse,
   QueryOptions,
+  VehicleType,
 } from '@/modules/shared/apiTypes';
 import { parseApiError } from '@/utils/parseApiError';
 import type {
@@ -17,6 +18,7 @@ import type {
   DriverLocation,
   TrackedOrder,
   OrderEta,
+  PreviousRider,
   RateOrderVariables,
   RideMessage,
   RideRating,
@@ -182,6 +184,32 @@ export const useGetOrderMessagesManager = ({
     },
     enabled: enabled && Boolean(id),
     refetchInterval,
+  });
+};
+
+/** Previous riders who are online; refreshes while shown because they come and go. */
+export const useGetPreviousRidersManager = ({
+  vehicleType,
+  pickupLat,
+  pickupLng,
+  enabled = true,
+}: QueryOptions & { vehicleType: VehicleType; pickupLat: number; pickupLng: number }) => {
+  return useQuery({
+    queryKey: [ORDERS_QUERY_KEY, 'previous-riders', vehicleType, pickupLat, pickupLng],
+    queryFn: async () => {
+      try {
+        const response = await AxiosWithToken.get<ApiResponse<{ riders: PreviousRider[] }>>(
+          '/orders/previous-riders',
+          { params: { vehicleType, pickupLat, pickupLng } },
+        );
+        return response.data.data.riders;
+      } catch (error) {
+        throw new Error(parseApiError(error));
+      }
+    },
+    enabled,
+    staleTime: 0,
+    refetchInterval: 20_000,
   });
 };
 

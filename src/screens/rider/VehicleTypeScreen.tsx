@@ -2,7 +2,8 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { View } from 'react-native';
 
 import { AppHeader, Button, Screen, SelectableCard } from '@/components/ui';
-import { VEHICLE_TYPES } from '@/data/vehicleTypes';
+import { VEHICLE_TYPES, toApiVehicleType } from '@/data/vehicleTypes';
+import { useGetPricingRulesManager } from '@/modules/pricing/pricingController';
 import { ROUTES } from '@/navigation/routes';
 import type { RiderStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/appStore';
@@ -15,6 +16,14 @@ export function VehicleTypeScreen({ navigation }: Props) {
   const vehicleType = useAppStore((s) => s.documents.vehicleType);
   const setVehicleType = useAppStore((s) => s.setVehicleType);
 
+  // Admins can switch a vehicle type off. If the list cannot be loaded, offer
+  // them all: the server still refuses a sign-up with one that is off.
+  const { data: rules, isLoading } = useGetPricingRulesManager({ activeOnly: true });
+  const options = VEHICLE_TYPES.filter(
+    (v) => !rules || rules.some((rule) => rule.vehicleType === toApiVehicleType(v.id)),
+  );
+  const canContinue = !isLoading && options.some((v) => v.id === vehicleType);
+
   return (
     <Screen
       scroll
@@ -22,7 +31,8 @@ export function VehicleTypeScreen({ navigation }: Props) {
         <Button
           label="Continue"
           onPress={() => navigation.navigate(ROUTES.VEHICLE_DETAILS)}
-          disabled={!vehicleType}
+          loading={isLoading}
+          disabled={!canContinue}
         />
       }>
       <AppHeader
@@ -32,7 +42,7 @@ export function VehicleTypeScreen({ navigation }: Props) {
       />
 
       <View style={styles.cards}>
-        {VEHICLE_TYPES.map((v) => (
+        {(isLoading ? [] : options).map((v) => (
           <SelectableCard
             key={v.id}
             icon={v.emoji}

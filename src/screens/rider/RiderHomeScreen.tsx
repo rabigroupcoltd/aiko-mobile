@@ -174,7 +174,7 @@ export function RiderHomeScreen({ navigation }: Props) {
       setTab('active');
       const order = payload.order as { pickupLocation?: string; dropoffLocation?: string };
       Alert.alert(
-        'Aiko assigned you a delivery',
+        payload.assignedByCustomer ? 'A customer chose you for a delivery' : 'Aiko assigned you a delivery',
         [order.pickupLocation, order.dropoffLocation].filter(Boolean).join(' → ') ||
           'Open your active orders to see it.',
         [{ text: 'OK' }],

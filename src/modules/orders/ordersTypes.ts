@@ -53,7 +53,10 @@ export interface Order extends TripRoute {
   cancelledAt: string | null;
   searchRadiusKm: number | null;
   dispatchAttempts: number;
-  /** Set when an admin assigned the order instead of a rider claiming it. */
+  /**
+   * Set when the order was given to the rider instead of the rider claiming it.
+   * Equal to `userId` when the customer chose them, otherwise an admin's id.
+   */
   assignedById?: string | null;
   assignedAt?: string | null;
   createdAt: string;
@@ -114,7 +117,24 @@ export interface CreateOrderPayload extends TripRoute {
   /** Multi-drop only: 2-3 drop-offs in delivery order. */
   dropoffs?: { location: string; lat: number; lng: number; phone?: string }[];
   dispatch?: boolean;
+  /** Give the order to this previous rider instead of announcing it to everyone. */
+  preferredDriverId?: string;
   rideRequestId?: string;
+}
+
+/** A rider this customer has used before who can take an order now. */
+export interface PreviousRider {
+  driverId: string;
+  name: string | null;
+  vehicleType: VehicleType;
+  vehicleModel: string | null;
+  vehicleColor: string | null;
+  vehiclePlate: string | null;
+  rating: number;
+  distanceKm: number | null;
+  tripsTogether: number;
+  lastTripAt: string | null;
+  held: number;
 }
 
 export interface ListOrdersParams extends PaginationParams {
